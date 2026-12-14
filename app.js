@@ -47,7 +47,6 @@ const ASSOCIATIONS = [
   {
     name: "Nos Amis Pour La Vie (NAPLV)",
     city: "Marrakech Menara",
-    region: "Marrakech-Safi",
     actions: ["sauvetage", "soins", "sterilisation", "adoption"],
     specialties: ["Sauvetage d'urgence", "Soins vétérinaires", "Programme TNVR (stérilisation/vaccination)", "Adoption"],
     description: "Sanctuaire privé de 7 hectares créé en 2020, recueillant plus de 110 chiens sauvés de la rue et de la maltraitance. Fonctionne exclusivement grâce aux dons privés et au bénévolat, sans subvention publique.",
