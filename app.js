@@ -439,7 +439,7 @@ async function submitPetition(event) {
       signal: controller.signal
     });
     const result = await response.json().catch(() => null);
-    if (!response.ok || !result || !result.success) {
+    if (!response.ok || !result || String(result.success) !== "true") {
       throw new Error("La transmission n'a pas été confirmée.");
     }
     setFormMessage("Merci. Votre signature a bien été transmise pour cette pétition.");
