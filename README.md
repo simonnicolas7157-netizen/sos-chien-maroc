@@ -18,7 +18,7 @@ Pour référencer une association, renseignez son nom officiel, sa ville, les ac
 
 ## Pétition et données personnelles
 
-Le formulaire envoie les informations saisies à `soschienmaroc@gmail.com` via le service tiers FormSubmit (POST vers son endpoint AJAX). Le site statique ne conserve pas les signatures. Lors du premier test réel, confirmez le message d'activation FormSubmit reçu dans cette boîte avant d'attendre des signatures. FormSubmit traite les données selon ses propres conditions : consultez-les, confirmez les modalités de conservation et de suppression dans la boîte destinataire, et vérifiez les obligations applicables avant la mise en production. La date de naissance est une donnée personnelle ; ne la demandez que si elle est réellement nécessaire. Le formulaire est limité aux personnes majeures, sans vérification d'identité.
+Le formulaire envoie les informations saisies à `soschienmaroc@gmail.com` via le service tiers FormSubmit (POST vers son endpoint AJAX), avec un délai maximal de 15 secondes. Le site statique ne conserve pas les signatures. Lors du premier test réel, confirmez le message d'activation FormSubmit reçu dans cette boîte avant d'attendre des signatures. FormSubmit traite les données selon ses propres conditions : consultez-les, confirmez les modalités de conservation et de suppression dans la boîte destinataire, et vérifiez les obligations applicables avant la mise en production. La date de naissance est une donnée personnelle ; ne la demandez que si elle est réellement nécessaire. Le formulaire est limité aux personnes majeures, sans vérification d'identité. En cas d'échec, le formulaire reste rempli afin de permettre une nouvelle tentative.
 
 ## Sécurité
 

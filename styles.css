@@ -150,7 +150,6 @@ input:focus, select:focus, textarea:focus { border-color: #e1947f; }
 .form-status, .form-error { margin: .8rem 0 0; font-size: .82rem; }
 .form-status { color: #9ce8cd; }
 .form-error { color: #ffb1a9; }
-.fallback-link { width: 100%; margin-top: .8rem; }
 
 .section-heading { max-width: 800px; margin-bottom: 2.4rem; }
 .section-heading > p { max-width: 720px; color: var(--muted); }

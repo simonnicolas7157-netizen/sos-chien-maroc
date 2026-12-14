@@ -4,6 +4,7 @@
 const PETITION_EMAIL = "soschienmaroc@gmail.com";
 const PETITION_FORM_ACTION = `https://formsubmit.co/${PETITION_EMAIL}`;
 const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_EMAIL}`;
+const PETITION_TIMEOUT_MS = 15000;
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
@@ -354,31 +355,12 @@ function setFormMessage(message, isError = false) {
   error.hidden = !isError;
 }
 
-function makeMailtoFallback(payload) {
-  const fields = [
-    `Nom : ${payload.nom}`,
-    `Prénom : ${payload.prenom}`,
-    `E-mail : ${payload.email}`,
-    `Date de naissance : ${payload.date_naissance}`,
-    `Signature numérique : ${payload.signature}`,
-    `Ville / Pays : ${payload.ville_pays || "Non renseigné"}`,
-    `Message : ${payload.message || "Aucun"}`,
-    `Date et heure de signature : ${payload.date_heure_signature}`,
-    "Engagement : exactitude certifiée et soutien à la pétition STOP AU MASSACRE"
-  ];
-  const subject = "Signature de la pétition STOP AU MASSACRE";
-  const body = fields.join("\n");
-  return `mailto:${PETITION_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
 async function submitPetition(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const submitButton = $('button[type="submit"]', form);
-  const fallback = $("#petition-fallback");
   const values = Object.fromEntries(new FormData(form).entries());
 
-  fallback.hidden = true;
   setFormMessage("");
   if (!form.checkValidity()) {
     form.reportValidity();
@@ -438,6 +420,8 @@ async function submitPetition(event) {
   petitionInFlight = true;
   submitButton.disabled = true;
   submitButton.textContent = "Envoi en cours…";
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
 
   try {
     const response = await fetch(PETITION_ENDPOINT, {
@@ -445,19 +429,22 @@ async function submitPetition(event) {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(payload),
       credentials: "omit",
-      referrerPolicy: "strict-origin-when-cross-origin"
+      referrerPolicy: "strict-origin-when-cross-origin",
+      signal: controller.signal
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || !result || !result.success) {
-      throw new Error("Le service n'a pas confirmé la transmission.");
+      throw new Error("La transmission n'a pas été confirmée.");
     }
-    setFormMessage(`Merci. FormSubmit a confirmé la transmission de votre signature à ${PETITION_EMAIL}.`);
+    setFormMessage("Merci. Votre signature a bien été transmise pour cette pétition.");
     form.reset();
-  } catch {
-    setFormMessage("La transmission n'a pas pu être confirmée. Aucune signature n'est enregistrée par ce site. Vous pouvez vérifier les informations et choisir l'envoi par e-mail.", true);
-    fallback.href = makeMailtoFallback(payload);
-    fallback.hidden = false;
+  } catch (error) {
+    const message = error?.name === "AbortError"
+      ? "L'envoi a dépassé le délai prévu. Vérifiez votre connexion, puis réessayez."
+      : "La signature n'a pas pu être transmise. Vérifiez votre connexion, puis réessayez.";
+    setFormMessage(message, true);
   } finally {
+    window.clearTimeout(timeoutId);
     petitionInFlight = false;
     submitButton.disabled = false;
     submitButton.textContent = "Signer et transmettre →";
