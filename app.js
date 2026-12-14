@@ -33,7 +33,9 @@ const ACTUALITES = [
   }
 ];
 
-// Une fiche n'est publiable qu'avec un site HTTPS officiel et des preuves de statut et d'activité.
+// Publier uniquement après vérification indépendante de l'existence, des missions, du statut hors État et du canal officiel.
+// Renseigner les sources de preuve et leur date de contrôle avec chaque future fiche.
+// actions: utiliser les valeurs canoniques "sauvetage", "soins", "adoption" ou "sterilisation".
 const ASSOCIATIONS = [];
 
 // Aucune fiche d'animal n'est publiée sans une page d'adoption officielle directement vérifiable.
@@ -150,11 +152,20 @@ function renderNews() {
 
 function renderAssociations() {
   const city = $("#association-city").value;
-  const query = $("#association-search").value.trim().toLocaleLowerCase("fr");
+  const specialty = $("#association-specialty").value;
+  const query = normalizeSearch($("#association-search").value);
   const matches = ASSOCIATIONS.filter((association) => {
-    const searchable = [association.name, association.city, association.region, association.description, ...(association.actions || [])]
-      .filter(Boolean).join(" ").toLocaleLowerCase("fr");
-    return (!city || association.city === city) && (!query || searchable.includes(query));
+    const searchable = normalizeSearch([
+      association.name,
+      association.city,
+      association.region,
+      association.description,
+      ...(association.actions || [])
+    ].filter(Boolean).join(" "));
+    const actions = (association.actions || []).map(normalizeSearch);
+    return (!city || association.city === city)
+      && (!specialty || actions.includes(specialty))
+      && (!query || searchable.includes(query));
   });
   const list = $("#association-list");
   const fragment = document.createDocumentFragment();
@@ -162,12 +173,12 @@ function renderAssociations() {
   matches.forEach((association) => {
     const card = make("article", "directory-card");
     card.append(
-      make("span", "verified-badge", "✓ Association reconnue & vérifiée"),
+      make("span", "verified-badge", "✓ Association indépendante vérifiée (hors État)"),
       make("h3", "", association.name),
       make("p", "directory-card__city", [association.city, association.region].filter(Boolean).join(" · "))
     );
     const tags = make("div", "tag-list");
-    (association.actions || []).forEach((action) => tags.append(make("span", "tag", action)));
+    (association.actions || []).forEach((action) => tags.append(make("span", "tag", actionLabel(action))));
     card.append(tags, make("p", "directory-card__description", association.description));
     const link = externalLink("Je visite le site officiel ↗", association.website, "association", association.domain);
     if (link) {
@@ -180,11 +191,29 @@ function renderAssociations() {
 
   list.replaceChildren(fragment);
   $("#association-empty").hidden = matches.length > 0;
-  if (ASSOCIATIONS.length && !matches.length) {
-    $("#association-empty").textContent = "Aucun résultat pour ces filtres.";
+  if (!matches.length && (query || city || specialty)) {
+    $("#association-empty").textContent = "Aucune association ne correspond à votre recherche. Modifiez ou effacez vos filtres.";
   } else {
-    $("#association-empty").textContent = "Aucune fiche n'est publiée pour le moment : les sources officielles et le statut associatif doivent être vérifiés avant référencement.";
+    $("#association-empty").textContent = "Aucune association indépendante n'est publiée pour le moment : les sources disponibles n'ont pas pu être vérifiées.";
   }
+}
+
+function normalizeSearch(value) {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("fr");
+}
+
+function actionLabel(action) {
+  const labels = {
+    sauvetage: "Sauvetage",
+    soins: "Soins vétérinaires",
+    adoption: "Adoption",
+    sterilisation: "Stérilisation"
+  };
+  return labels[action] || action;
 }
 
 function renderAdoptions() {
@@ -387,6 +416,7 @@ function init() {
   renderAssociations();
   renderAdoptions();
   $("#association-city").addEventListener("change", renderAssociations);
+  $("#association-specialty").addEventListener("change", renderAssociations);
   $("#association-search").addEventListener("input", renderAssociations);
   $("#adoption-city").addEventListener("change", renderAdoptions);
   $("#adoption-profile").addEventListener("change", renderAdoptions);

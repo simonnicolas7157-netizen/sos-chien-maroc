@@ -140,10 +140,10 @@
       <div class="section-kicker"><span>03</span> RÉPERTOIRE INDÉPENDANT</div>
       <div class="section-heading section-heading--row">
         <div>
-          <h2 id="associations-title">Associations vérifiées <em>au Maroc</em></h2>
-          <p>Chaque lien sera contrôlé avant publication. Aucun nom ni URL n'est ajouté sans source officielle et éléments de vérification accessibles.</p>
+          <h2 id="associations-title">Associations indépendantes <em>au Maroc</em></h2>
+          <p>Annuaire indépendant : une fiche n'est publiée qu'après vérification de l'existence de la structure, de son indépendance vis-à-vis de l'État et de son canal officiel.</p>
         </div>
-        <span class="verification-legend"><span aria-hidden="true">✓</span> À vérifier avant publication</span>
+        <span class="verification-legend"><span aria-hidden="true">✓</span> Indépendance vérifiée</span>
       </div>
       <div class="filter-row">
         <label for="association-city">Ville</label>
@@ -152,11 +152,23 @@
           <option>Casablanca</option><option>Rabat</option><option>Marrakech</option>
           <option>Agadir</option><option>Tanger</option><option>Essaouira</option>
         </select>
-        <label class="search-label" for="association-search">Recherche</label>
-        <input id="association-search" type="search" placeholder="Nom, ville, activité…">
+        <label for="association-specialty">Spécialité</label>
+        <select id="association-specialty">
+          <option value="">Toutes les spécialités</option>
+          <option value="sauvetage">Sauvetage</option>
+          <option value="soins">Soins vétérinaires</option>
+          <option value="adoption">Adoption</option>
+          <option value="sterilisation">Stérilisation</option>
+        </select>
+        <label class="search-label" for="association-search">Recherche par nom, ville ou mission</label>
+        <input id="association-search" type="search" placeholder="Ex. Marrakech, soins, sauvetage…">
       </div>
       <div class="card-grid" id="association-list" aria-live="polite"></div>
-      <p class="empty-state" id="association-empty">Aucune fiche n'est publiée pour le moment : les sources officielles et le statut associatif doivent être vérifiés avant référencement.</p>
+      <p class="empty-state" id="association-empty" role="status" aria-live="polite">Aucune association indépendante n'est publiée pour le moment : les sources disponibles n'ont pas pu être vérifiées.</p>
+      <div class="directory-request">
+        <p>Vous représentez une association indépendante ? Demandez votre référencement en indiquant votre nom officiel, ville, missions, preuve d'indépendance, site officiel et sources de vérification.</p>
+        <a class="button button--outline" href="mailto:sos.chien.maroc@gmail.com?subject=Demande%20de%20r%C3%A9f%C3%A9rencement%20%E2%80%94%20Annuaire%20SOS%20Chien%20Maroc" rel="noopener noreferrer nofollow">Demander un référencement <span aria-hidden="true">↗</span></a>
+      </div>
     </section>
 
     <section class="section adoption-section" id="adoption" aria-labelledby="adoption-title">

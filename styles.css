@@ -189,6 +189,9 @@ input:focus, select:focus { border-color: #e1947f; }
 .directory-card .button, .dog-card .button { width: 100%; margin-top: auto; }
 .card-note { margin: .55rem 0 0; color: var(--muted); font-size: .66rem; text-align: center; }
 .empty-state { padding: 1.3rem; border-left: 2px solid var(--amber); background: rgba(217,119,6,.06); color: #d1c1ad; font-size: .85rem; }
+.directory-request { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; max-width: var(--content); margin: 1.4rem auto 0; padding: 1.2rem; border: 1px solid var(--line); background: rgba(18,20,23,.45); }
+.directory-request p { max-width: 700px; margin: 0; color: #c3c6cd; font-size: .8rem; }
+.directory-request .button { flex: 0 0 auto; }
 .adoption-section { max-width: none; }
 .adoption-section .filter-row { margin-top: 1.2rem; }
 .dog-card__association { margin: .4rem 0 1rem; color: #8ddfc0; font-size: .72rem; }
@@ -261,6 +264,8 @@ input:focus, select:focus { border-color: #e1947f; }
   .section-heading--row { align-items: flex-start; flex-direction: column; }
   .filter-row { align-items: stretch; flex-direction: column; }
   .filter-row .search-label { margin-left: 0; }
+  .directory-request { align-items: stretch; flex-direction: column; }
+  .directory-request .button { width: 100%; }
   .card-grid, .news-grid { grid-template-columns: 1fr; }
   .form-fields { grid-template-columns: 1fr; }
   .form-fields__wide { grid-column: auto; }

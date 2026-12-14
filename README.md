@@ -10,7 +10,7 @@ Le domaine personnalisé est `sos-chien-maroc.fr` (déclaré dans `CNAME`). Chez
 
 ## Données, associations et photos
 
-Les constantes éditoriales sont au début de `app.js` : `PETITION_EMAIL`, `ACTUALITES`, `ASSOCIATIONS` et `CHIENS_ADOPTION`. Les tableaux d'associations et d'adoptions sont volontairement vides : aucune fiche ne doit être publiée sans confirmation indépendante du statut, de l'activité et d'une URL officielle HTTPS. Les recherches web n'étant pas accessibles pendant la création du site, aucun nom, lien ou chien n'a été inventé.
+Les constantes éditoriales sont au début de `app.js` : `PETITION_EMAIL`, `ACTUALITES`, `ASSOCIATIONS` et `CHIENS_ADOPTION`. Les tableaux d'associations et d'adoptions sont volontairement vides : aucune fiche ne doit être publiée sans confirmation indépendante du statut, de l'activité, de l'indépendance vis-à-vis de l'État et d'une URL officielle HTTPS. Conserver les sources de vérification et leur date de contrôle avec chaque future fiche ; ne jamais déduire le statut d'une structure à partir d'une publication non officielle seule.
 
 Pour ajouter une actualité, modifiez un objet de `ACTUALITES`. Pour sa photo, ajoutez une image dont vous avez les droits dans `images/` et indiquez son chemin local, par exemple `./images/actu-1.jpg`. Vérifiez le contexte, le consentement et les droits d'utilisation avant publication. Le site ne charge pas de photos distantes.
 
