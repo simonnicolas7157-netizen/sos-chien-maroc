@@ -347,12 +347,17 @@ function isValidDateOfBirth(value) {
   return birth.getTime() <= Date.now() && age >= 18;
 }
 
-function setFormMessage(message, isError = false) {
+function setFormMessage(message, isError = false, field = null) {
   const status = $("#petition-status");
   const error = $("#petition-error");
   status.textContent = isError ? "" : message;
+  status.hidden = isError || !message;
   error.textContent = isError ? message : "";
-  error.hidden = !isError;
+  error.hidden = !isError || !message;
+  if (!message) return;
+  if (field && typeof field.focus === "function") field.focus({ preventScroll: true });
+  const box = isError ? error : status;
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 async function submitPetition(event) {
@@ -363,8 +368,8 @@ async function submitPetition(event) {
 
   setFormMessage("");
   if (!form.checkValidity()) {
-    form.reportValidity();
-    setFormMessage("Veuillez compléter les champs obligatoires et corriger les valeurs signalées.", true);
+    const firstInvalid = form.querySelector(":invalid");
+    setFormMessage("Veuillez compléter les champs obligatoires et corriger les valeurs signalées.", true, firstInvalid);
     return;
   }
   if (normalizeField(String(values._honey || ""))) {
@@ -377,25 +382,25 @@ async function submitPetition(event) {
   const email = normalizeField(String(values.email || ""));
   const signature = normalizeField(String(values.signature || ""));
   if (!validPersonName(nom) || !validPersonName(prenom)) {
-    setFormMessage("Veuillez saisir un nom et un prénom valides (lettres, espaces, apostrophes, points ou traits d'union).", true);
+    setFormMessage("Veuillez saisir un nom et un prénom valides (lettres, espaces, apostrophes, points ou traits d'union).", true, form.elements.namedItem(validPersonName(nom) ? "prenom" : "nom"));
     return;
   }
   if (!validEmail(email)) {
-    setFormMessage("Veuillez saisir une adresse e-mail valide.", true);
+    setFormMessage("Veuillez saisir une adresse e-mail valide.", true, form.elements.namedItem("email"));
     return;
   }
   if (!isValidDateOfBirth(String(values.date_naissance || ""))) {
-    setFormMessage("La date de naissance doit être une date réelle et correspondre à une personne majeure (18 ans ou plus).", true);
+    setFormMessage("La date de naissance doit être une date réelle et correspondre à une personne majeure (18 ans ou plus).", true, form.elements.namedItem("date_naissance"));
     return;
   }
   if (signature.toLocaleLowerCase("fr") !== `${prenom} ${nom}`.toLocaleLowerCase("fr")) {
-    setFormMessage("La signature doit correspondre exactement à votre prénom suivi de votre nom.", true);
+    setFormMessage("La signature doit correspondre exactement à votre prénom suivi de votre nom.", true, form.elements.namedItem("signature"));
     return;
   }
   const villePays = normalizeField(String(values.ville_pays || "")).replace(/[<>]/g, "");
   const message = normalizeMessage(String(values.message || "")).replace(/[<>]/g, "");
   if (villePays.length > 120 || message.length > 1500) {
-    setFormMessage("La ville/pays ou le message dépasse la longueur autorisée.", true);
+    setFormMessage("La ville/pays ou le message dépasse la longueur autorisée.", true, form.elements.namedItem("ville_pays"));
     return;
   }
 
@@ -420,6 +425,7 @@ async function submitPetition(event) {
   petitionInFlight = true;
   submitButton.disabled = true;
   submitButton.textContent = "Envoi en cours…";
+  setFormMessage("Envoi de votre signature en cours…");
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
 

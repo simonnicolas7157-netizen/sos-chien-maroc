@@ -148,8 +148,10 @@ input:focus, select:focus, textarea:focus { border-color: #e1947f; }
 .privacy-note strong { color: var(--paper); }
 .honeypot { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 .form-status, .form-error { margin: .8rem 0 0; font-size: .82rem; }
-.form-status { color: #9ce8cd; }
-.form-error { color: #ffb1a9; }
+.form-status, .form-error { padding: .85rem 1rem; border-radius: 8px; font-size: .95rem; font-weight: 600; line-height: 1.45; scroll-margin: 6rem; }
+.form-status[hidden], .form-error[hidden] { display: none; }
+.form-status { color: #d6fff0; background: rgba(16,185,129,.16); border: 1px solid #10B981; }
+.form-error { color: #ffe0dc; background: rgba(185,28,28,.28); border: 1px solid #ef4444; }
 
 .section-heading { max-width: 800px; margin-bottom: 2.4rem; }
 .section-heading > p { max-width: 720px; color: var(--muted); }
