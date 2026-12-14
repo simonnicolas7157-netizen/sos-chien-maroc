@@ -14,7 +14,7 @@ Les constantes éditoriales sont au début de `app.js` : `PETITION_EMAIL`, `ACTU
 
 Pour ajouter une actualité, modifiez un objet de `ACTUALITES`. Pour sa photo, ajoutez une image dont vous avez les droits dans `images/` et indiquez son chemin local, par exemple `./images/actu-1.jpg`. Vérifiez le contexte, le consentement et les droits d'utilisation avant publication. Le site ne charge pas de photos distantes.
 
-Pour référencer une association, renseignez son nom officiel, sa ville, ses actions, une présentation factuelle, le domaine officiel (par exemple `association.example`) et l'URL HTTPS de ce même domaine dans `ASSOCIATIONS`. Ajoutez les éléments de vérification avant publication. Une adoption doit avoir une page dédiée officielle sur le site de l'association responsable.
+Pour référencer une association, renseignez son nom officiel, sa ville, les actions canoniques (`sauvetage`, `soins`, `sterilisation`, `adoption`), les spécialités affichées, une présentation factuelle, le domaine exact et l'URL HTTPS dans `ASSOCIATIONS`. Ajoutez ce domaine à `ASSOCIATION_DOMAIN_ALLOWLIST` après vérification : les liens sont limités à une correspondance exacte du nom d'hôte. Conservez des éléments de vérification avant publication. Une adoption doit avoir une page dédiée officielle sur le site de l'association responsable.
 
 ## Pétition et données personnelles
 

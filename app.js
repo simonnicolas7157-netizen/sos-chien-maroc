@@ -33,10 +33,68 @@ const ACTUALITES = [
   }
 ];
 
-// Publier uniquement après vérification indépendante de l'existence, des missions, du statut hors État et du canal officiel.
-// Renseigner les sources de preuve et leur date de contrôle avec chaque future fiche.
-// actions: utiliser les valeurs canoniques "sauvetage", "soins", "adoption" ou "sterilisation".
-const ASSOCIATIONS = [];
+// Hôtes approuvés pour les fiches fournies. Ajouter un hôte uniquement après vérification de sa page officielle.
+const ASSOCIATION_DOMAIN_ALLOWLIST = new Set([
+  "www.helloasso.com",
+  "www.sftmorocco.org",
+  "www.saramorocco.com",
+  "www.adanmaroc.org",
+  "adantetouanweb.wordpress.com"
+]);
+
+// Actions sert aux filtres; specialties contient les libellés complets affichés et recherchés.
+const ASSOCIATIONS = [
+  {
+    name: "Nos Amis Pour La Vie (NAPLV)",
+    city: "Marrakech",
+    region: "Marrakech-Safi",
+    actions: ["sauvetage", "soins", "sterilisation", "adoption"],
+    specialties: ["Sauvetage d'urgence", "Soins vétérinaires", "Programme TNVR (stérilisation/vaccination)", "Adoption"],
+    description: "Sanctuaire privé de 7 hectares créé en 2020, recueillant plus de 110 chiens sauvés de la rue et de la maltraitance. Fonctionne exclusivement grâce aux dons privés et au bénévolat, sans subvention publique.",
+    website: "https://www.helloasso.com/associations/nos-amis-pour-la-vie-europe",
+    domain: "www.helloasso.com"
+  },
+  {
+    name: "SFT Animal Sanctuary (Le Sanctuaire de la Faune de Tanger)",
+    city: "Tanger",
+    region: "Tanger-Tétouan-Al Hoceïma",
+    actions: ["sauvetage", "soins", "sterilisation"],
+    specialties: ["Refuge permanent", "Soins lourds", "Campagne TNVR", "Lutte contre la rage"],
+    description: "Sanctuaire citoyen abritant plus de 1 000 animaux à Tanger, financé uniquement par les dons privés et fonctionnant sans aide gouvernementale.",
+    website: "https://www.sftmorocco.org/",
+    domain: "www.sftmorocco.org"
+  },
+  {
+    name: "SARA Morocco (Sunshine Animal Refuge Agadir)",
+    city: "Agadir",
+    region: "Souss-Massa",
+    actions: ["sauvetage", "sterilisation", "adoption"],
+    specialties: ["Refuge", "Programme TNVR", "Parrainage", "Adoption internationale"],
+    description: "Refuge associatif indépendant fondé en 2018 pour sauver des centaines de chiens errants d'Agadir, géré par une équipe dédiée et soutenu par des dons internationaux.",
+    website: "https://www.saramorocco.com/",
+    domain: "www.saramorocco.com"
+  },
+  {
+    name: "ADAN (Association de Défense des Animaux et de la Nature)",
+    city: "Rabat",
+    region: "Rabat-Salé-Kénitra",
+    actions: ["soins", "sterilisation"],
+    specialties: ["Dispensaire pour chiens", "Soins", "Stérilisation", "Sensibilisation"],
+    description: "Association citoyenne active depuis plus de 15 ans à Rabat, gérant un refuge dédié aux chiens (« Le Dispensaire des Chiens ») et des actions de terrain indépendantes.",
+    website: "https://www.adanmaroc.org/",
+    domain: "www.adanmaroc.org"
+  },
+  {
+    name: "ADAN Tétouan",
+    city: "Tétouan",
+    region: "Tanger-Tétouan-Al Hoceïma",
+    actions: ["sauvetage", "sterilisation", "adoption"],
+    specialties: ["Sauvetage d'urgence", "Stérilisation", "Vaccination", "Adoption"],
+    description: "Association locale indépendante créée en 2017 dans le nord du Maroc, reposant uniquement sur des bénévoles et des dons citoyens pour secourir et stériliser les chiens des rues.",
+    website: "https://adantetouanweb.wordpress.com/",
+    domain: "adantetouanweb.wordpress.com"
+  }
+];
 
 // Aucune fiche d'animal n'est publiée sans une page d'adoption officielle directement vérifiable.
 const CHIENS_ADOPTION = [];
@@ -65,7 +123,7 @@ function safeExternalUrl(value, kind, expectedDomain = "") {
     if (kind === "association") {
       const domain = expectedDomain.toLowerCase().replace(/\.$/, "");
       const host = url.hostname.toLowerCase().replace(/\.$/, "");
-      if (!domain || !(host === domain || host.endsWith(`.${domain}`))) return null;
+      if (!ASSOCIATION_DOMAIN_ALLOWLIST.has(domain) || host !== domain) return null;
       return url;
     }
 
@@ -160,7 +218,8 @@ function renderAssociations() {
       association.city,
       association.region,
       association.description,
-      ...(association.actions || [])
+      ...(association.actions || []),
+      ...(association.specialties || [])
     ].filter(Boolean).join(" "));
     const actions = (association.actions || []).map(normalizeSearch);
     return (!city || association.city === city)
@@ -180,7 +239,8 @@ function renderAssociations() {
       make("p", "directory-card__city", [association.city, association.region].filter(Boolean).join(" · "))
     );
     const tags = make("div", "tag-list");
-    (association.actions || []).forEach((action) => tags.append(make("span", "tag", actionLabel(action))));
+    (association.specialties || association.actions || [])
+      .forEach((specialty) => tags.append(make("span", "tag", actionLabel(specialty))));
     card.append(tags, make("p", "directory-card__description", association.description));
     const link = externalLink("Visiter le site officiel ↗", association.website, "association", association.domain);
     if (link) {

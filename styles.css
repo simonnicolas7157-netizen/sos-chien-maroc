@@ -182,10 +182,10 @@ input:focus, select:focus { border-color: #e1947f; }
 .card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .directory-card, .dog-card { display: flex; flex-direction: column; padding: 1.35rem; border: 1px solid var(--line); background: #16191e; }
 .directory-card h3, .dog-card h3 { margin: .9rem 0 .2rem; font-size: 1.2rem; line-height: 1.3; }
-.verified-badge { align-self: flex-start; padding: .32rem .5rem; background: rgba(16,185,129,.11); color: #6de0b5; font-size: .65rem; font-weight: 700; line-height: 1.4; }
+.verified-badge { max-width: 100%; align-self: flex-start; padding: .32rem .5rem; background: rgba(16,185,129,.11); color: #6de0b5; font-size: .65rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .directory-card__city, .dog-card__meta { color: var(--muted); font-size: .77rem; }
 .tag-list { display: flex; flex-wrap: wrap; gap: .35rem; margin: .7rem 0; }
-.tag { padding: .2rem .45rem; border: 1px solid var(--line); color: #c6c9cf; font-size: .62rem; }
+.tag { max-width: 100%; padding: .2rem .45rem; border: 1px solid var(--line); color: #c6c9cf; font-size: .62rem; overflow-wrap: anywhere; }
 .directory-card__description, .dog-card__story { color: #afb4bd; font-size: .82rem; }
 .directory-card .button, .dog-card .button { width: 100%; margin-top: auto; }
 .card-note { margin: .55rem 0 0; color: var(--muted); font-size: .66rem; text-align: center; }
