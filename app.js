@@ -1,9 +1,9 @@
 "use strict";
 
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
-const PETITION_EMAIL = "soschienmaroc@gmail.com";
-const PETITION_FORM_ACTION = `https://formsubmit.co/${PETITION_EMAIL}`;
-const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_EMAIL}`;
+const PETITION_FORM_ID = "a5c195552e53ed65cfc0495fbb77fe49"; // identifiant d'activation du formulaire
+const PETITION_FORM_ACTION = `https://formsubmit.co/${PETITION_FORM_ID}`;
+const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_FORM_ID}`;
 const PETITION_TIMEOUT_MS = 15000;
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
