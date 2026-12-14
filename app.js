@@ -35,7 +35,7 @@ const ACTUALITES = [
 
 // Hôtes approuvés pour les fiches fournies. Ajouter un hôte uniquement après vérification de sa page officielle.
 const ASSOCIATION_DOMAIN_ALLOWLIST = new Set([
-  "www.helloasso.com",
+  "nosamispourlavie.org",
   "www.sftmorocco.org",
   "www.saramorocco.com",
   "www.adanmaroc.org",
@@ -46,13 +46,13 @@ const ASSOCIATION_DOMAIN_ALLOWLIST = new Set([
 const ASSOCIATIONS = [
   {
     name: "Nos Amis Pour La Vie (NAPLV)",
-    city: "Marrakech",
+    city: "Marrakech Menara",
     region: "Marrakech-Safi",
     actions: ["sauvetage", "soins", "sterilisation", "adoption"],
     specialties: ["Sauvetage d'urgence", "Soins vétérinaires", "Programme TNVR (stérilisation/vaccination)", "Adoption"],
     description: "Sanctuaire privé de 7 hectares créé en 2020, recueillant plus de 110 chiens sauvés de la rue et de la maltraitance. Fonctionne exclusivement grâce aux dons privés et au bénévolat, sans subvention publique.",
-    website: "https://www.helloasso.com/associations/nos-amis-pour-la-vie-europe",
-    domain: "www.helloasso.com"
+    website: "https://nosamispourlavie.org/",
+    domain: "nosamispourlavie.org"
   },
   {
     name: "SFT Animal Sanctuary (Le Sanctuaire de la Faune de Tanger)",
