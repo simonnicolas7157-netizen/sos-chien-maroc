@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121417">
+  <meta name="description" content="SOS Chien Maroc : sensibilisation, vérification des sources et redirection transparente vers les acteurs de la protection animale.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://formsubmit.co; form-action 'self' https://formsubmit.co mailto:; upgrade-insecure-requests">
+  <title>SOS Chien Maroc — Leur voix compte</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <div class="safety-bar" role="note">🔒 Portail 100 % informatif <span aria-hidden="true">•</span> 0 € encaissé sur ce site <span aria-hidden="true">•</span> Redirection directe vers les associations officielles au Maroc</div>
+
+  <header class="site-header">
+    <a class="wordmark" href="#accueil" aria-label="SOS Chien Maroc, accueil">
+      <span class="wordmark__mark" aria-hidden="true">SOS</span>
+      <span class="wordmark__text">CHIEN <span>MAROC</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <a href="#associations">Associations</a>
+      <a href="#adoption">Adoption</a>
+      <a href="#actualites">Actualités</a>
+      <a class="nav-alert" href="#petition">Signer la pétition</a>
+    </nav>
+  </header>
+
+  <main id="contenu">
+    <section class="hero" id="accueil" aria-labelledby="hero-title">
+      <div class="hero__content">
+        <p class="eyebrow"><span class="status-dot"></span> INFORMER · VÉRIFIER · AGIR</p>
+        <h1 id="hero-title">Ils n'ont que notre voix. <em>Donnez-leur votre aide en toute sécurité.</em></h1>
+        <p class="hero__lead">Né du mouvement de sensibilisation <strong>@alerte.chien.ma</strong>, SOS Chien Maroc veut centraliser des sources vérifiables, porter la voix contre les massacres et vous guider sans intermédiaire vers ceux qui agissent sur le terrain.</p>
+        <p class="hero__caution">Aucune association ni fiche d'adoption n'est publiée avant vérification indépendante des sources officielles.</p>
+        <div class="hero__actions">
+          <a class="button button--urgent" href="#petition">STOP AU MASSACRE <span aria-hidden="true">↓</span></a>
+          <a class="button button--outline" href="#associations">Voir les associations vérifiées</a>
+          <a class="button button--outline" href="#adoption">Chiens à l'adoption au Maroc</a>
+          <a class="text-link" href="#actualites">Actualités & sensibilisation <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="hero__aside" aria-label="Espace réservé à une photographie locale vérifiée">
+        <span class="hero__frame-label">TÉMOIGNER SANS EXPLOITER</span>
+        <p>Une image digne.<br>Une source vérifiée.<br>Une action utile.</p>
+        <small>Photo de terrain à ajouter après vérification des droits et du contexte.</small>
+      </div>
+      <div class="hero__index" aria-hidden="true">01 / MAROC</div>
+    </section>
+
+    <section class="ticker" aria-label="Engagements">
+      <span>Pas de collecte d'argent</span><span aria-hidden="true">/</span>
+      <span>Pas de compte privé</span><span aria-hidden="true">/</span>
+      <span>Des sources à vérifier</span><span aria-hidden="true">/</span>
+      <span>La dignité avant le buzz</span>
+    </section>
+
+    <section class="section petition-section" id="petition" aria-labelledby="petition-title">
+      <div class="section-kicker"><span>01</span> MOBILISATION CITOYENNE</div>
+      <div class="petition-grid">
+        <div>
+          <h2 id="petition-title">STOP AU MASSACRE <span>— Signer la pétition</span></h2>
+          <p class="section-intro">Nous demandons l'arrêt des massacres de chiens et la priorité à des réponses durables, humaines et encadrées : stérilisation, vaccination, refuges adaptés et coopération avec les associations de protection animale.</p>
+          <p>La pétition est une démarche citoyenne indépendante. Ce site ne représente aucune autorité publique et ne prétend pas parler au nom des associations.</p>
+          <button class="button button--subtle" type="button" data-open-petition>Lire les informations avant de signer <span aria-hidden="true">↗</span></button>
+        </div>
+        <form class="petition-form" id="petition-form" novalidate>
+          <p class="form-heading">Votre signature</p>
+          <div class="form-fields">
+            <label>Nom
+              <input name="nom" autocomplete="family-name" required maxlength="80">
+            </label>
+            <label>Prénom
+              <input name="prenom" autocomplete="given-name" required maxlength="80">
+            </label>
+            <label class="form-fields__wide">Date de naissance
+              <input name="date_naissance" type="date" required>
+              <span class="field-note">Réservé aux personnes majeures (18 ans et plus).</span>
+            </label>
+            <label class="form-fields__wide">Signature numérique — saisissez votre nom et prénom
+              <input name="signature" autocomplete="off" required maxlength="160">
+            </label>
+            <label class="form-fields__wide">Ville (facultatif)
+              <input name="ville" autocomplete="address-level2" maxlength="80">
+            </label>
+          </div>
+          <label class="check-row">
+            <input name="engagement" type="checkbox" required>
+            <span>Je certifie l'exactitude de mes informations et j'appose ma signature numérique pour soutenir cette pétition STOP AU MASSACRE.</span>
+          </label>
+          <p class="privacy-note">En signant, vous consentez à la transmission de ces informations à <strong>sos.chien.maroc@gmail.com</strong> via FormSubmit pour cette pétition. Elles ne sont pas enregistrées dans ce site. N'incluez aucune information supplémentaire.</p>
+          <div class="honeypot" aria-hidden="true">
+            <label>Laisser ce champ vide <input name="_honey" tabindex="-1" autocomplete="off"></label>
+          </div>
+          <button class="button button--urgent button--submit" type="submit">Signer et transmettre <span aria-hidden="true">→</span></button>
+          <p class="form-status" id="petition-status" role="status" aria-live="polite"></p>
+          <p class="form-error" id="petition-error" role="alert" hidden></p>
+          <a class="button button--outline fallback-link" id="petition-fallback" href="mailto:sos.chien.maroc@gmail.com" hidden>Envoyer par e-mail à la place</a>
+          <p class="field-note">L'envoi dépend du service tiers FormSubmit et de l'activation préalable de l'adresse destinataire. Une copie de contrôle s'affichera avant l'envoi par e-mail en cas d'indisponibilité.</p>
+          <input type="hidden" name="_subject" value="Signature de la pétition STOP AU MASSACRE">
+          <input type="hidden" name="_template" value="table">
+        </form>
+      </div>
+    </section>
+
+    <section class="section fraud-section" id="transparence" aria-labelledby="fraud-title">
+      <div class="section-kicker"><span>02</span> TRANSPARENCE</div>
+      <div class="section-heading">
+        <h2 id="fraud-title">Pourquoi ce site existe : <em>stop aux fausses cagnottes</em></h2>
+        <p>La compassion mérite mieux que l'urgence fabriquée. Avant de partager ou de donner, prenez le temps de vérifier.</p>
+      </div>
+      <div class="fraud-grid">
+        <article class="editorial-card">
+          <span class="card-number">01 / REPÉRER</span>
+          <h3>Les arnaques émotionnelles</h3>
+          <p>Des comptes malveillants peuvent reprendre des vidéos de chiens en détresse et les associer à des appels aux dons vers des comptes personnels. Une vidéo bouleversante ne suffit pas à prouver qui l'a publiée, où elle a été tournée, ni à qui ira l'argent.</p>
+        </article>
+        <article class="editorial-card">
+          <span class="card-number">02 / REFUSER</span>
+          <h3>Notre engagement</h3>
+          <p>@alerte.chien.ma ne collecte pas d'argent personnellement. SOS Chien Maroc se veut un pont d'information vers des structures dont l'identité, les activités et les canaux officiels devront être vérifiés avant référencement.</p>
+        </article>
+        <article class="editorial-card checklist-card">
+          <span class="card-number">03 / VÉRIFIER</span>
+          <h3>Avant de soutenir un refuge</h3>
+          <ol class="checklist">
+            <li>Le statut associatif déclaré peut être confirmé.</li>
+            <li>Le site ou canal officiel est accessible en HTTPS.</li>
+            <li>Les soins vétérinaires et l'usage des fonds sont expliqués.</li>
+            <li>Aucun paiement n'est demandé vers un compte privé anonyme.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <section class="section directory-section" id="associations" aria-labelledby="associations-title">
+      <div class="section-kicker"><span>03</span> RÉPERTOIRE INDÉPENDANT</div>
+      <div class="section-heading section-heading--row">
+        <div>
+          <h2 id="associations-title">Associations vérifiées <em>au Maroc</em></h2>
+          <p>Chaque lien sera contrôlé avant publication. Aucun nom ni URL n'est ajouté sans source officielle et éléments de vérification accessibles.</p>
+        </div>
+        <span class="verification-legend"><span aria-hidden="true">✓</span> À vérifier avant publication</span>
+      </div>
+      <div class="filter-row">
+        <label for="association-city">Ville</label>
+        <select id="association-city">
+          <option value="">Toutes les villes</option>
+          <option>Casablanca</option><option>Rabat</option><option>Marrakech</option>
+          <option>Agadir</option><option>Tanger</option><option>Essaouira</option>
+        </select>
+        <label class="search-label" for="association-search">Recherche</label>
+        <input id="association-search" type="search" placeholder="Nom, ville, activité…">
+      </div>
+      <div class="card-grid" id="association-list" aria-live="polite"></div>
+      <p class="empty-state" id="association-empty">Aucune fiche n'est publiée pour le moment : les sources officielles et le statut associatif doivent être vérifiés avant référencement.</p>
+    </section>
+
+    <section class="section adoption-section" id="adoption" aria-labelledby="adoption-title">
+      <div class="section-kicker"><span>04</span> ADOPTION RESPONSABLE</div>
+      <div class="section-heading">
+        <h2 id="adoption-title">Chiens à adopter <em>au Maroc</em></h2>
+        <p>Les annonces devront venir directement d'une association vérifiée. Aucune adoption ne se fait sur ce site.</p>
+      </div>
+      <div class="filter-row">
+        <label for="adoption-city">Ville</label>
+        <select id="adoption-city">
+          <option value="">Toutes les villes</option>
+          <option>Casablanca</option><option>Rabat</option><option>Marrakech</option>
+          <option>Agadir</option><option>Tanger</option><option>Essaouira</option>
+        </select>
+        <label class="search-label" for="adoption-profile">Profil</label>
+        <select id="adoption-profile">
+          <option value="">Tous les profils</option><option value="chiot">Chiot</option>
+          <option value="adulte">Adulte</option><option value="senior">Senior</option>
+        </select>
+      </div>
+      <div class="card-grid" id="adoption-list" aria-live="polite"></div>
+      <p class="empty-state" id="adoption-empty">Aucune fiche d'adoption vérifiée n'est disponible pour l'instant. Consultez directement les sources officielles des associations, une fois leur référencement confirmé.</p>
+    </section>
+
+    <section class="section news-section" id="actualites" aria-labelledby="news-title">
+      <div class="section-kicker"><span>05</span> SUIVI SUR LE TERRAIN</div>
+      <div class="section-heading section-heading--row">
+        <div>
+          <h2 id="news-title">Actualités & sensibilisation</h2>
+          <p>Un espace éditorial pour @alerte.chien.ma. Les textes ci-dessous sont des exemples pédagogiques à remplacer par des nouvelles datées et sourcées.</p>
+        </div>
+        <span class="editorial-tag">ÉDITORIAL INDÉPENDANT</span>
+      </div>
+      <div class="news-grid" id="news-list"></div>
+    </section>
+
+    <section class="closing-banner" aria-labelledby="closing-title">
+      <p class="eyebrow">LA COMPASSION, AVEC DES PREUVES</p>
+      <h2 id="closing-title">Partager avec discernement,<br>c'est déjà protéger.</h2>
+      <a class="button button--urgent" href="#petition">STOP AU MASSACRE <span aria-hidden="true">↑</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-main">
+      <a class="wordmark wordmark--footer" href="#accueil">
+        <span class="wordmark__mark" aria-hidden="true">SOS</span>
+        <span class="wordmark__text">CHIEN <span>MAROC</span></span>
+      </a>
+      <p>Une initiative d'information indépendante née du mouvement <strong>@alerte.chien.ma</strong>.</p>
+      <a class="footer-email" href="mailto:sos.chien.maroc@gmail.com">sos.chien.maroc@gmail.com</a>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="current-year"></span> SOS Chien Maroc</span>
+      <span>0 € collecté sur ce site</span>
+      <button class="footer-link" type="button" data-open-legal>Mentions légales & transparence</button>
+    </div>
+  </footer>
+
+  <dialog class="info-dialog" id="petition-info" aria-labelledby="petition-info-title">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button>
+    <p class="eyebrow">AVANT DE SIGNER</p>
+    <h2 id="petition-info-title">Une signature, des données personnelles.</h2>
+    <p>Le formulaire demande votre nom, prénom, date de naissance et signature numérique. Les données saisies sont envoyées à FormSubmit, un service tiers, qui les transmet à l'adresse de contact indiquée. SOS Chien Maroc ne dispose pas de serveur ni de base de données pour les stocker.</p>
+    <p>Ne signez que si vous avez 18 ans ou plus et après avoir lu les informations de transparence. Vous pouvez fermer cette fenêtre sans transmettre vos données.</p>
+    <a class="button button--urgent" href="#petition-form" data-go-to-form>Accéder au formulaire <span aria-hidden="true">↓</span></a>
+  </dialog>
+
+  <dialog class="info-dialog" id="legal-info" aria-labelledby="legal-title">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button>
+    <p class="eyebrow">INFORMATIONS JURIDIQUES</p>
+    <h2 id="legal-title">Mentions légales, sécurité & transparence</h2>
+    <div class="legal-copy">
+      <h3>Nature du site</h3>
+      <p>SOS Chien Maroc est un annuaire indépendant et une plateforme de sensibilisation et de pétition. Il ne représente ni une autorité, ni les associations mentionnées sur leurs propres sites.</p>
+      <h3>Aucune transaction financière</h3>
+      <p>Aucune somme n'est collectée sur sos-chien-maroc.fr. N'envoyez pas d'argent à un compte personnel au nom de ce site.</p>
+      <h3>Traitement des signatures</h3>
+      <p>Le nom, le prénom, la date de naissance, la ville facultative et la signature numérique sont transmis à sos.chien.maroc@gmail.com par le service tiers FormSubmit, uniquement pour cette pétition. Les données ne sont pas enregistrées dans ce site statique. La signature exprime un soutien à cette pétition et ne constitue pas un dispositif de vérification d'identité.</p>
+      <p>Le formulaire est destiné aux personnes majeures. N'envoyez pas de données si vous n'acceptez pas cette transmission. Le service tiers peut traiter les données selon ses propres conditions ; vérifiez-les avant la mise en production et définissez une durée de conservation et une procédure de suppression pour la boîte destinataire.</p>
+      <h3>Liens et référencements</h3>
+      <p>Les liens externes sont fournis à titre informatif. Malgré les vérifications préalables, SOS Chien Maroc ne contrôle pas leur disponibilité ni leur contenu futur. Les associations peuvent demander une rectification ou un retrait à sos.chien.maroc@gmail.com.</p>
+      <h3>Sécurité de l'hébergement</h3>
+      <p>Le site est statique et ne comporte ni compte utilisateur, ni stockage local des signatures. La politique CSP et la politique de référent sont définies dans la page. Les en-têtes HTTP de sécurité ne peuvent pas tous être configurés par une balise HTML ; leur présence doit être confirmée auprès de l'hébergeur après déploiement.</p>
+    </div>
+  </dialog>
+
+  <dialog class="photo-dialog" id="photo-dialog" aria-label="Photographie agrandie">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="Fermer la photographie">×</button>
+    <img id="lightbox-image" alt="">
+  </dialog>
+</body>
+</html>

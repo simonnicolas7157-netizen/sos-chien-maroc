@@ -1,0 +1,398 @@
+"use strict";
+
+// Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
+const PETITION_EMAIL = "sos.chien.maroc@gmail.com";
+const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_EMAIL}`;
+
+// Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
+// Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
+const ACTUALITES = [
+  {
+    date: "2026-12-14",
+    categorie: "Sensibilisation",
+    titre: "Une vidéo virale ne suffit pas à vérifier un appel à l'aide",
+    texte: "Avant de partager une image de détresse, vérifiez qui l'a publiée, quand et où elle a été prise, puis cherchez une source indépendante. Si l'origine n'est pas claire, ne relayez pas de demande d'argent.",
+    image: "",
+    tiktok: ""
+  },
+  {
+    date: "2026-12-14",
+    categorie: "Alerte Arnaque",
+    titre: "Avant tout don, vérifiez le bénéficiaire",
+    texte: "Une collecte sérieuse doit expliquer qui la porte, à quoi les fonds serviront et comment les dépenses seront justifiées. Évitez les virements vers des comptes privés anonymes et prenez le temps de contacter la structure par son canal officiel.",
+    image: "",
+    tiktok: ""
+  },
+  {
+    date: "2026-12-14",
+    categorie: "Nouvelles des refuges",
+    titre: "Une adoption responsable commence par un échange",
+    texte: "Demandez à la structure quelles sont les habitudes et les besoins du chien, son suivi vétérinaire et les conditions d'accueil. Une décision réfléchie protège autant l'animal que sa future famille.",
+    image: "",
+    tiktok: ""
+  }
+];
+
+// Une fiche n'est publiable qu'avec un site HTTPS officiel et des preuves de statut et d'activité.
+const ASSOCIATIONS = [];
+
+// Aucune fiche d'animal n'est publiée sans une page d'adoption officielle directement vérifiable.
+const CHIENS_ADOPTION = [];
+
+let petitionInFlight = false;
+const $ = (selector, root = document) => root.querySelector(selector);
+const make = (tag, className, text) => {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+
+function localImagePath(path) {
+  if (typeof path !== "string" || !/^\.\/images\/[a-zA-Z0-9._/-]+\.(?:avif|gif|jpe?g|png|webp)$/i.test(path)) return "";
+  const segments = path.slice("./images/".length).split("/");
+  return segments.every((segment) => segment && segment !== "." && segment !== "..") ? path : "";
+}
+
+function safeExternalUrl(value, kind, expectedDomain = "") {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+
+    if (kind === "association") {
+      const domain = expectedDomain.toLowerCase().replace(/\.$/, "");
+      const host = url.hostname.toLowerCase().replace(/\.$/, "");
+      if (!domain || !(host === domain || host.endsWith(`.${domain}`))) return null;
+      return url;
+    }
+
+    if (kind === "tiktok") {
+      const host = url.hostname.toLowerCase();
+      const officialHost = host === "tiktok.com" || host.endsWith(".tiktok.com");
+      const accountPath = url.pathname === "/@alerte.chien.ma" || url.pathname.startsWith("/@alerte.chien.ma/");
+      return officialHost && accountPath ? url : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function externalLink(label, url, kind, domain = "") {
+  const checked = safeExternalUrl(url, kind, domain);
+  if (!checked) return null;
+  const link = make("a", "button button--outline", label);
+  link.href = checked.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer nofollow";
+  link.dataset.externalKind = kind;
+  if (kind === "association") link.dataset.allowedDomain = domain;
+  return link;
+}
+
+function addPhoto(container, path, alt, photoDialog, lightboxImage) {
+  const verifiedLocalPath = localImagePath(path);
+  if (!verifiedLocalPath) {
+    container.append(make("span", "photo-placeholder", "Photo de terrain à ajouter après vérification des droits et du contexte."));
+    return;
+  }
+
+  const button = make("button", "photo-open");
+  button.type = "button";
+  button.setAttribute("aria-label", `Agrandir la photo : ${alt}`);
+  const image = make("img");
+  image.src = verifiedLocalPath;
+  image.alt = alt;
+  image.loading = "lazy";
+  image.addEventListener("error", () => {
+    button.replaceWith(make("span", "photo-placeholder", "Photo indisponible — vérifier le fichier local."));
+  }, { once: true });
+  button.append(image);
+  button.addEventListener("click", () => {
+    lightboxImage.src = verifiedLocalPath;
+    lightboxImage.alt = alt;
+    photoDialog.showModal();
+  });
+  container.append(button);
+}
+
+function renderNews() {
+  const list = $("#news-list");
+  const photoDialog = $("#photo-dialog");
+  const lightboxImage = $("#lightbox-image");
+  const fragment = document.createDocumentFragment();
+
+  ACTUALITES.forEach((post) => {
+    const card = make("article", "news-card");
+    const photo = make("div", "news-card__photo");
+    addPhoto(photo, post.image, post.titre, photoDialog, lightboxImage);
+    card.append(photo);
+
+    const body = make("div", "news-card__body");
+    const meta = make("div", "news-card__meta");
+    const date = make("time", "", post.date);
+    date.dateTime = post.date;
+    meta.append(date, make("span", "news-category", post.categorie));
+    body.append(meta, make("h3", "", post.titre), make("p", "news-card__text", post.texte));
+
+    const tiktokLink = externalLink("Voir la vidéo / le post sur TikTok @alerte.chien.ma ↗", post.tiktok, "tiktok");
+    if (tiktokLink) {
+      tiktokLink.className = "news-card__link";
+      body.append(tiktokLink);
+    }
+
+    card.append(body);
+    fragment.append(card);
+  });
+  list.replaceChildren(fragment);
+}
+
+function renderAssociations() {
+  const city = $("#association-city").value;
+  const query = $("#association-search").value.trim().toLocaleLowerCase("fr");
+  const matches = ASSOCIATIONS.filter((association) => {
+    const searchable = [association.name, association.city, association.region, association.description, ...(association.actions || [])]
+      .filter(Boolean).join(" ").toLocaleLowerCase("fr");
+    return (!city || association.city === city) && (!query || searchable.includes(query));
+  });
+  const list = $("#association-list");
+  const fragment = document.createDocumentFragment();
+
+  matches.forEach((association) => {
+    const card = make("article", "directory-card");
+    card.append(
+      make("span", "verified-badge", "✓ Association reconnue & vérifiée"),
+      make("h3", "", association.name),
+      make("p", "directory-card__city", [association.city, association.region].filter(Boolean).join(" · "))
+    );
+    const tags = make("div", "tag-list");
+    (association.actions || []).forEach((action) => tags.append(make("span", "tag", action)));
+    card.append(tags, make("p", "directory-card__description", association.description));
+    const link = externalLink("Je visite le site officiel ↗", association.website, "association", association.domain);
+    if (link) {
+      card.append(link, make("p", "card-note", "Redirection directe et sécurisée vers l'association."));
+    } else {
+      card.append(make("p", "form-error", "Lien suspendu : l'adresse officielle n'a pas passé le contrôle HTTPS."));
+    }
+    fragment.append(card);
+  });
+
+  list.replaceChildren(fragment);
+  $("#association-empty").hidden = matches.length > 0;
+  if (ASSOCIATIONS.length && !matches.length) {
+    $("#association-empty").textContent = "Aucun résultat pour ces filtres.";
+  } else {
+    $("#association-empty").textContent = "Aucune fiche n'est publiée pour le moment : les sources officielles et le statut associatif doivent être vérifiés avant référencement.";
+  }
+}
+
+function renderAdoptions() {
+  const city = $("#adoption-city").value;
+  const profile = $("#adoption-profile").value;
+  const matches = CHIENS_ADOPTION.filter((dog) =>
+    (!city || dog.city === city) && (!profile || dog.profile === profile)
+  );
+  const list = $("#adoption-list");
+  const fragment = document.createDocumentFragment();
+  const photoDialog = $("#photo-dialog");
+  const lightboxImage = $("#lightbox-image");
+
+  matches.forEach((dog) => {
+    const card = make("article", "dog-card");
+    const photo = make("div", "dog-card__photo");
+    addPhoto(photo, dog.image, `Portrait de ${dog.name}`, photoDialog, lightboxImage);
+    card.append(photo, make("h3", "", dog.name), make("p", "dog-card__meta", `${dog.age} · ${dog.city}`));
+    card.append(make("p", "dog-card__story", dog.story));
+    card.append(make("p", "dog-card__association", `Pris en charge par : ${dog.associationName}`));
+    const link = externalLink("Voir la fiche & adopter sur le site de l'association ↗", dog.adoptionUrl, "association", dog.domain);
+    if (link) card.append(link);
+    else card.append(make("p", "form-error", "Lien d'adoption suspendu : la page officielle n'a pas pu être vérifiée."));
+    fragment.append(card);
+  });
+
+  list.replaceChildren(fragment);
+  $("#adoption-empty").hidden = matches.length > 0;
+  if (CHIENS_ADOPTION.length && !matches.length) {
+    $("#adoption-empty").textContent = "Aucun résultat pour ces filtres.";
+  } else {
+    $("#adoption-empty").textContent = "Aucune fiche d'adoption vérifiée n'est disponible pour l'instant. Consultez directement les sources officielles des associations, une fois leur référencement confirmé.";
+  }
+}
+
+function normalizeField(value) {
+  return value.trim().replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ");
+}
+
+function validPersonName(value) {
+  return /^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]{0,79}$/u.test(value);
+}
+
+function isValidDateOfBirth(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const birth = new Date(Date.UTC(year, month - 1, day));
+  if (birth.getUTCFullYear() !== year || birth.getUTCMonth() !== month - 1 || birth.getUTCDate() !== day) return false;
+
+  const now = new Date();
+  let age = now.getUTCFullYear() - year;
+  const birthdayHasPassed = now.getUTCMonth() + 1 > month || (now.getUTCMonth() + 1 === month && now.getUTCDate() >= day);
+  if (!birthdayHasPassed) age -= 1;
+  return birth.getTime() <= Date.now() && age >= 18;
+}
+
+function setFormMessage(message, isError = false) {
+  const status = $("#petition-status");
+  const error = $("#petition-error");
+  status.textContent = isError ? "" : message;
+  error.textContent = isError ? message : "";
+  error.hidden = !isError;
+}
+
+function makeMailtoFallback(payload) {
+  const fields = [
+    `Nom : ${payload.nom}`,
+    `Prénom : ${payload.prenom}`,
+    `Date de naissance : ${payload.date_naissance}`,
+    `Signature numérique : ${payload.signature}`,
+    `Ville : ${payload.ville || "Non renseignée"}`,
+    `Date et heure de signature : ${payload.date_heure_signature}`
+  ];
+  const subject = "Signature de la pétition STOP AU MASSACRE";
+  const body = `Je certifie l'exactitude des informations ci-dessous et j'appose ma signature numérique pour soutenir la pétition STOP AU MASSACRE.\n\n${fields.join("\n")}`;
+  return `mailto:${PETITION_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+async function submitPetition(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submitButton = $('button[type="submit"]', form);
+  const fallback = $("#petition-fallback");
+  const values = Object.fromEntries(new FormData(form).entries());
+
+  fallback.hidden = true;
+  setFormMessage("");
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  if (normalizeField(String(values._honey || ""))) {
+    setFormMessage("Envoi refusé par le contrôle anti-spam. Vérifiez le formulaire.", true);
+    return;
+  }
+
+  const nom = normalizeField(String(values.nom || ""));
+  const prenom = normalizeField(String(values.prenom || ""));
+  const signature = normalizeField(String(values.signature || ""));
+  if (!validPersonName(nom) || !validPersonName(prenom)) {
+    setFormMessage("Veuillez saisir un nom et un prénom valides (lettres, espaces, apostrophes, points ou traits d'union).", true);
+    return;
+  }
+  if (!isValidDateOfBirth(String(values.date_naissance || ""))) {
+    setFormMessage("La date de naissance doit être une date réelle et correspondre à une personne majeure (18 ans ou plus).", true);
+    return;
+  }
+  if (signature.toLocaleLowerCase("fr") !== `${prenom} ${nom}`.toLocaleLowerCase("fr")) {
+    setFormMessage("La signature doit correspondre exactement à votre prénom suivi de votre nom.", true);
+    return;
+  }
+
+  const timestamp = new Date().toISOString();
+  const payload = {
+    _subject: "Signature de la pétition STOP AU MASSACRE",
+    _template: "table",
+    _honey: "",
+    nom,
+    prenom,
+    date_naissance: values.date_naissance,
+    signature,
+    ville: normalizeField(String(values.ville || "")),
+    date_heure_signature: timestamp
+  };
+  if (petitionInFlight) return;
+  petitionInFlight = true;
+  submitButton.disabled = true;
+  submitButton.textContent = "Envoi en cours…";
+
+  try {
+    const response = await fetch(PETITION_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload),
+      credentials: "omit",
+      referrerPolicy: "strict-origin-when-cross-origin"
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || !result.success) {
+      throw new Error("Le service n'a pas confirmé la transmission.");
+    }
+    setFormMessage("Merci. Le service a confirmé la transmission de votre signature à l'adresse indiquée.");
+    form.reset();
+  } catch {
+    setFormMessage("La transmission n'a pas pu être confirmée. Aucune signature n'est enregistrée par ce site. Vous pouvez vérifier les informations et choisir l'envoi par e-mail.", true);
+    fallback.href = makeMailtoFallback(payload);
+    fallback.hidden = false;
+  } finally {
+    petitionInFlight = false;
+    submitButton.disabled = false;
+    submitButton.textContent = "Signer et transmettre →";
+  }
+}
+
+function showDialog(dialog) {
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+function closeDialog(dialog) {
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+}
+
+function initDialogs() {
+  const petitionDialog = $("#petition-info");
+  const legalDialog = $("#legal-info");
+  const photoDialog = $("#photo-dialog");
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-open-petition]")) showDialog(petitionDialog);
+    if (event.target.closest("[data-open-legal]")) showDialog(legalDialog);
+    const closeButton = event.target.closest("[data-close-dialog]");
+    if (closeButton) closeDialog(closeButton.closest("dialog"));
+    if (event.target === petitionDialog || event.target === legalDialog || event.target === photoDialog) {
+      closeDialog(event.target);
+    }
+    if (event.target.closest("[data-go-to-form]")) {
+      closeDialog(petitionDialog);
+      setTimeout(() => $("#petition-form [name=nom]").focus(), 0);
+    }
+  });
+}
+
+function initOutboundLinkGuard() {
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[target="_blank"]');
+    if (!link) return;
+    const kind = link.dataset.externalKind;
+    const checked = safeExternalUrl(link.href, kind, link.dataset.allowedDomain || "");
+    if (!checked || link.rel !== "noopener noreferrer nofollow") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+}
+
+function init() {
+  $("#current-year").textContent = String(new Date().getFullYear());
+  renderNews();
+  renderAssociations();
+  renderAdoptions();
+  $("#association-city").addEventListener("change", renderAssociations);
+  $("#association-search").addEventListener("input", renderAssociations);
+  $("#adoption-city").addEventListener("change", renderAdoptions);
+  $("#adoption-profile").addEventListener("change", renderAdoptions);
+  $("#petition-form").addEventListener("submit", submitPetition);
+  initDialogs();
+  initOutboundLinkGuard();
+}
+
+init();
