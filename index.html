@@ -67,41 +67,48 @@
           <p>La pétition est une démarche citoyenne indépendante. Ce site ne représente aucune autorité publique et ne prétend pas parler au nom des associations.</p>
           <button class="button button--subtle" type="button" data-open-petition>Lire les informations avant de signer <span aria-hidden="true">↗</span></button>
         </div>
-        <form class="petition-form" id="petition-form" novalidate>
+        <form class="petition-form" id="petition-form" action="https://formsubmit.co/soschienmaroc@gmail.com" method="POST">
           <p class="form-heading">Votre signature</p>
           <div class="form-fields">
             <label>Nom
-              <input name="nom" autocomplete="family-name" required maxlength="80">
+              <input id="petition-nom" name="nom" autocomplete="family-name" required maxlength="80">
             </label>
             <label>Prénom
-              <input name="prenom" autocomplete="given-name" required maxlength="80">
+              <input id="petition-prenom" name="prenom" autocomplete="given-name" required maxlength="80">
+            </label>
+            <label class="form-fields__wide">E-mail
+              <input id="petition-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254">
             </label>
             <label class="form-fields__wide">Date de naissance
-              <input name="date_naissance" type="date" required>
+              <input id="petition-date-naissance" name="date_naissance" type="date" required>
               <span class="field-note">Réservé aux personnes majeures (18 ans et plus).</span>
             </label>
             <label class="form-fields__wide">Signature numérique — saisissez votre nom et prénom
-              <input name="signature" autocomplete="off" required maxlength="160">
+              <input id="petition-signature" name="signature" autocomplete="off" required maxlength="160">
             </label>
-            <label class="form-fields__wide">Ville (facultatif)
-              <input name="ville" autocomplete="address-level2" maxlength="80">
+            <label class="form-fields__wide">Ville / Pays (facultatif)
+              <input id="petition-ville-pays" name="ville_pays" autocomplete="address-level2" maxlength="120">
+            </label>
+            <label class="form-fields__wide">Message (facultatif)
+              <textarea id="petition-message" name="message" rows="4" maxlength="1500"></textarea>
             </label>
           </div>
           <label class="check-row">
             <input name="engagement" type="checkbox" required>
             <span>Je certifie l'exactitude de mes informations et j'appose ma signature numérique pour soutenir cette pétition STOP AU MASSACRE.</span>
           </label>
-          <p class="privacy-note">En signant, vous consentez à la transmission de ces informations à <strong>sos.chien.maroc@gmail.com</strong> via FormSubmit pour cette pétition. Elles ne sont pas enregistrées dans ce site. N'incluez aucune information supplémentaire.</p>
+          <p class="privacy-note">En signant, vous consentez à la transmission de votre nom, prénom, e-mail, date de naissance, ville/pays facultatif, signature et message facultatif à <strong>soschienmaroc@gmail.com</strong> via FormSubmit pour cette pétition. Elles ne sont pas enregistrées dans ce site. N'incluez aucune information sensible dans le message.</p>
           <div class="honeypot" aria-hidden="true">
             <label>Laisser ce champ vide <input name="_honey" tabindex="-1" autocomplete="off"></label>
           </div>
           <button class="button button--urgent button--submit" type="submit">Signer et transmettre <span aria-hidden="true">→</span></button>
           <p class="form-status" id="petition-status" role="status" aria-live="polite"></p>
           <p class="form-error" id="petition-error" role="alert" hidden></p>
-          <a class="button button--outline fallback-link" id="petition-fallback" href="mailto:sos.chien.maroc@gmail.com" hidden>Envoyer par e-mail à la place</a>
-          <p class="field-note">L'envoi dépend du service tiers FormSubmit et de l'activation préalable de l'adresse destinataire. Une copie de contrôle s'affichera avant l'envoi par e-mail en cas d'indisponibilité.</p>
+          <a class="button button--outline fallback-link" id="petition-fallback" href="mailto:soschienmaroc@gmail.com" hidden>Envoyer par e-mail à la place</a>
+          <p class="field-note">Lors du premier test réel, FormSubmit enverra un e-mail d'activation à la boîte destinataire : confirmez-le pour autoriser la réception des signatures. Une copie de contrôle s'affichera avant l'envoi par e-mail en cas d'indisponibilité.</p>
           <input type="hidden" name="_subject" value="Signature de la pétition STOP AU MASSACRE">
           <input type="hidden" name="_template" value="table">
+          <input type="hidden" name="_replyto" value="">
         </form>
       </div>
     </section>
@@ -168,7 +175,7 @@
       <p class="empty-state" id="association-empty" role="status" aria-live="polite">Aucune association indépendante n'est publiée pour le moment : les sources disponibles n'ont pas pu être vérifiées.</p>
       <div class="directory-request">
         <p>Vous représentez une association indépendante ? Demandez votre référencement en indiquant votre nom officiel, ville, missions, preuve d'indépendance, site officiel et sources de vérification.</p>
-        <a class="button button--outline" href="mailto:sos.chien.maroc@gmail.com?subject=Demande%20de%20r%C3%A9f%C3%A9rencement%20%E2%80%94%20Annuaire%20SOS%20Chien%20Maroc" rel="noopener noreferrer nofollow">Demander un référencement <span aria-hidden="true">↗</span></a>
+        <a class="button button--outline" href="mailto:soschienmaroc@gmail.com?subject=Demande%20de%20r%C3%A9f%C3%A9rencement%20%E2%80%94%20Annuaire%20SOS%20Chien%20Maroc" rel="noopener noreferrer nofollow">Demander un référencement <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
@@ -221,7 +228,7 @@
         <span class="wordmark__text">CHIEN <span>MAROC</span></span>
       </a>
       <p>Une initiative d'information indépendante née du mouvement <strong>@alerte.chien.ma</strong>.</p>
-      <a class="footer-email" href="mailto:sos.chien.maroc@gmail.com">sos.chien.maroc@gmail.com</a>
+      <a class="footer-email" href="mailto:soschienmaroc@gmail.com">soschienmaroc@gmail.com</a>
     </div>
     <div class="footer-bottom">
       <span>© <span id="current-year"></span> SOS Chien Maroc</span>
@@ -234,7 +241,7 @@
     <button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button>
     <p class="eyebrow">AVANT DE SIGNER</p>
     <h2 id="petition-info-title">Une signature, des données personnelles.</h2>
-    <p>Le formulaire demande votre nom, prénom, date de naissance et signature numérique. Les données saisies sont envoyées à FormSubmit, un service tiers, qui les transmet à l'adresse de contact indiquée. SOS Chien Maroc ne dispose pas de serveur ni de base de données pour les stocker.</p>
+    <p>Le formulaire demande votre nom, prénom, e-mail, date de naissance, signature numérique, ainsi qu'une ville/pays et un message facultatifs. Les données saisies sont envoyées à FormSubmit, un service tiers, qui les transmet à soschienmaroc@gmail.com. SOS Chien Maroc ne dispose pas de serveur ni de base de données pour les stocker.</p>
     <p>Ne signez que si vous avez 18 ans ou plus et après avoir lu les informations de transparence. Vous pouvez fermer cette fenêtre sans transmettre vos données.</p>
     <a class="button button--urgent" href="#petition-form" data-go-to-form>Accéder au formulaire <span aria-hidden="true">↓</span></a>
   </dialog>
@@ -249,10 +256,10 @@
       <h3>Aucune transaction financière</h3>
       <p>Aucune somme n'est collectée sur sos-chien-maroc.fr. N'envoyez pas d'argent à un compte personnel au nom de ce site.</p>
       <h3>Traitement des signatures</h3>
-      <p>Le nom, le prénom, la date de naissance, la ville facultative et la signature numérique sont transmis à sos.chien.maroc@gmail.com par le service tiers FormSubmit, uniquement pour cette pétition. Les données ne sont pas enregistrées dans ce site statique. La signature exprime un soutien à cette pétition et ne constitue pas un dispositif de vérification d'identité.</p>
+      <p>Le nom, le prénom, l'e-mail, la date de naissance, la ville/pays et le message facultatifs, ainsi que la signature numérique, sont transmis à soschienmaroc@gmail.com par FormSubmit uniquement pour cette pétition. Les données ne sont pas enregistrées dans ce site statique. La signature exprime un soutien à cette pétition et ne constitue pas un dispositif de vérification d'identité.</p>
       <p>Le formulaire est destiné aux personnes majeures. N'envoyez pas de données si vous n'acceptez pas cette transmission. Le service tiers peut traiter les données selon ses propres conditions ; vérifiez-les avant la mise en production et définissez une durée de conservation et une procédure de suppression pour la boîte destinataire.</p>
       <h3>Liens et référencements</h3>
-      <p>Les liens externes sont fournis à titre informatif. Malgré les vérifications préalables, SOS Chien Maroc ne contrôle pas leur disponibilité ni leur contenu futur. Les associations peuvent demander une rectification ou un retrait à sos.chien.maroc@gmail.com.</p>
+      <p>Les liens externes sont fournis à titre informatif. Malgré les vérifications préalables, SOS Chien Maroc ne contrôle pas leur disponibilité ni leur contenu futur. Les associations peuvent demander une rectification ou un retrait à soschienmaroc@gmail.com.</p>
       <h3>Sécurité de l'hébergement</h3>
       <p>Le site est statique et ne comporte ni compte utilisateur, ni stockage local des signatures. La politique CSP et la politique de référent sont définies dans la page. Les en-têtes HTTP de sécurité ne peuvent pas tous être configurés par une balise HTML ; leur présence doit être confirmée auprès de l'hébergeur après déploiement.</p>
     </div>

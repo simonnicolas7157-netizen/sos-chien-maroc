@@ -1,7 +1,8 @@
 "use strict";
 
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
-const PETITION_EMAIL = "sos.chien.maroc@gmail.com";
+const PETITION_EMAIL = "soschienmaroc@gmail.com";
+const PETITION_FORM_ACTION = `https://formsubmit.co/${PETITION_EMAIL}`;
 const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_EMAIL}`;
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
@@ -314,8 +315,22 @@ function normalizeField(value) {
   return value.trim().replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ");
 }
 
+function normalizeMessage(value) {
+  return value
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .join("\n")
+    .trim();
+}
+
 function validPersonName(value) {
   return /^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]{0,79}$/u.test(value);
+}
+
+function validEmail(value) {
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
 }
 
 function isValidDateOfBirth(value) {
@@ -343,13 +358,16 @@ function makeMailtoFallback(payload) {
   const fields = [
     `Nom : ${payload.nom}`,
     `Prénom : ${payload.prenom}`,
+    `E-mail : ${payload.email}`,
     `Date de naissance : ${payload.date_naissance}`,
     `Signature numérique : ${payload.signature}`,
-    `Ville : ${payload.ville || "Non renseignée"}`,
-    `Date et heure de signature : ${payload.date_heure_signature}`
+    `Ville / Pays : ${payload.ville_pays || "Non renseigné"}`,
+    `Message : ${payload.message || "Aucun"}`,
+    `Date et heure de signature : ${payload.date_heure_signature}`,
+    "Engagement : exactitude certifiée et soutien à la pétition STOP AU MASSACRE"
   ];
   const subject = "Signature de la pétition STOP AU MASSACRE";
-  const body = `Je certifie l'exactitude des informations ci-dessous et j'appose ma signature numérique pour soutenir la pétition STOP AU MASSACRE.\n\n${fields.join("\n")}`;
+  const body = fields.join("\n");
   return `mailto:${PETITION_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -364,6 +382,7 @@ async function submitPetition(event) {
   setFormMessage("");
   if (!form.checkValidity()) {
     form.reportValidity();
+    setFormMessage("Veuillez compléter les champs obligatoires et corriger les valeurs signalées.", true);
     return;
   }
   if (normalizeField(String(values._honey || ""))) {
@@ -373,9 +392,14 @@ async function submitPetition(event) {
 
   const nom = normalizeField(String(values.nom || ""));
   const prenom = normalizeField(String(values.prenom || ""));
+  const email = normalizeField(String(values.email || ""));
   const signature = normalizeField(String(values.signature || ""));
   if (!validPersonName(nom) || !validPersonName(prenom)) {
     setFormMessage("Veuillez saisir un nom et un prénom valides (lettres, espaces, apostrophes, points ou traits d'union).", true);
+    return;
+  }
+  if (!validEmail(email)) {
+    setFormMessage("Veuillez saisir une adresse e-mail valide.", true);
     return;
   }
   if (!isValidDateOfBirth(String(values.date_naissance || ""))) {
@@ -386,17 +410,28 @@ async function submitPetition(event) {
     setFormMessage("La signature doit correspondre exactement à votre prénom suivi de votre nom.", true);
     return;
   }
+  const villePays = normalizeField(String(values.ville_pays || "")).replace(/[<>]/g, "");
+  const message = normalizeMessage(String(values.message || "")).replace(/[<>]/g, "");
+  if (villePays.length > 120 || message.length > 1500) {
+    setFormMessage("La ville/pays ou le message dépasse la longueur autorisée.", true);
+    return;
+  }
 
   const timestamp = new Date().toISOString();
+  form.action = PETITION_FORM_ACTION;
+  form.elements.namedItem("_replyto").value = email;
   const payload = {
     _subject: "Signature de la pétition STOP AU MASSACRE",
     _template: "table",
     _honey: "",
+    _replyto: email,
     nom,
     prenom,
+    email,
     date_naissance: values.date_naissance,
     signature,
-    ville: normalizeField(String(values.ville || "")),
+    ville_pays: villePays,
+    message,
     date_heure_signature: timestamp
   };
   if (petitionInFlight) return;
@@ -416,7 +451,7 @@ async function submitPetition(event) {
     if (!response.ok || !result || !result.success) {
       throw new Error("Le service n'a pas confirmé la transmission.");
     }
-    setFormMessage("Merci. Le service a confirmé la transmission de votre signature à l'adresse indiquée.");
+    setFormMessage(`Merci. FormSubmit a confirmé la transmission de votre signature à ${PETITION_EMAIL}.`);
     form.reset();
   } catch {
     setFormMessage("La transmission n'a pas pu être confirmée. Aucune signature n'est enregistrée par ce site. Vous pouvez vérifier les informations et choisir l'envoi par e-mail.", true);
@@ -481,7 +516,12 @@ function init() {
   $("#association-search").addEventListener("input", renderAssociations);
   $("#adoption-city").addEventListener("change", renderAdoptions);
   $("#adoption-profile").addEventListener("change", renderAdoptions);
-  $("#petition-form").addEventListener("submit", submitPetition);
+  const petitionForm = $("#petition-form");
+  petitionForm.noValidate = true;
+  $("#petition-email").addEventListener("input", (event) => {
+    petitionForm.elements.namedItem("_replyto").value = normalizeField(event.currentTarget.value);
+  });
+  petitionForm.addEventListener("submit", submitPetition);
   initDialogs();
   initOutboundLinkGuard();
 }
