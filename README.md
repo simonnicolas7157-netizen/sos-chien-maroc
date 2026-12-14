@@ -4,7 +4,9 @@ Site statique de sensibilisation, pétition et annuaire indépendant. Le site ne
 
 ## Déploiement GitHub Pages
 
-Dans **Settings → Pages**, choisissez **Deploy from a branch**, la branche `main` et le dossier `/ (root)`. Le fichier `index.html` est à la racine. Le dépôt ne configure pas encore le domaine personnalisé `sos-chien-maroc.fr` ; son DNS et le domaine dans Settings → Pages doivent être réglés séparément.
+Le site est servi depuis `index.html` à la racine. `.github/workflows/static.yml` publie le contenu du dépôt sur GitHub Pages à chaque push vers `main` et via lancement manuel. Dans **Settings → Pages**, conservez **GitHub Actions** comme source de build/déploiement.
+
+Le domaine personnalisé est `sos-chien-maroc.fr` (déclaré dans `CNAME`). Chez le fournisseur DNS du domaine, configurez l'apex avec les enregistrements A `185.199.108.153`, `185.199.109.153`, `185.199.110.153` et `185.199.111.153`. Configurez `www` comme CNAME vers `simonnicolas7157-netizen.github.io`. Les changements DNS peuvent prendre du temps à se propager. Une fois le site publié et le DNS correctement configuré, activez **Enforce HTTPS** dans **Settings → Pages**.
 
 ## Données, associations et photos
 
