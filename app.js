@@ -169,6 +169,8 @@ function renderAssociations() {
   });
   const list = $("#association-list");
   const fragment = document.createDocumentFragment();
+  const count = matches.length;
+  $("#association-count").textContent = `${count} association${count === 1 ? "" : "s"} indépendante${count === 1 ? "" : "s"} vérifiée${count === 1 ? "" : "s"}`;
 
   matches.forEach((association) => {
     const card = make("article", "directory-card");
@@ -180,7 +182,7 @@ function renderAssociations() {
     const tags = make("div", "tag-list");
     (association.actions || []).forEach((action) => tags.append(make("span", "tag", actionLabel(action))));
     card.append(tags, make("p", "directory-card__description", association.description));
-    const link = externalLink("Je visite le site officiel ↗", association.website, "association", association.domain);
+    const link = externalLink("Visiter le site officiel ↗", association.website, "association", association.domain);
     if (link) {
       card.append(link, make("p", "card-note", "Redirection directe et sécurisée vers l'association."));
     } else {

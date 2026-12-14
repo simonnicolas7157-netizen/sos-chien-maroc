@@ -178,10 +178,11 @@ input:focus, select:focus { border-color: #e1947f; }
 .filter-row label { color: var(--muted); font-size: .7rem; }
 .filter-row select, .filter-row input { min-height: 42px; font-size: .8rem; }
 .filter-row .search-label { margin-left: auto; }
+.directory-count { max-width: var(--content); margin: -.35rem auto 1rem; color: #8ddfc0; font-size: .78rem; font-weight: 700; }
 .card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .directory-card, .dog-card { display: flex; flex-direction: column; padding: 1.35rem; border: 1px solid var(--line); background: #16191e; }
 .directory-card h3, .dog-card h3 { margin: .9rem 0 .2rem; font-size: 1.2rem; line-height: 1.3; }
-.verified-badge { align-self: flex-start; padding: .32rem .5rem; background: rgba(16,185,129,.11); color: #6de0b5; font-size: .65rem; font-weight: 700; }
+.verified-badge { align-self: flex-start; padding: .32rem .5rem; background: rgba(16,185,129,.11); color: #6de0b5; font-size: .65rem; font-weight: 700; line-height: 1.4; }
 .directory-card__city, .dog-card__meta { color: var(--muted); font-size: .77rem; }
 .tag-list { display: flex; flex-wrap: wrap; gap: .35rem; margin: .7rem 0; }
 .tag { padding: .2rem .45rem; border: 1px solid var(--line); color: #c6c9cf; font-size: .62rem; }
