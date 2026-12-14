@@ -3,8 +3,8 @@
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
 const PETITION_FORM_ID = "a5c195552e53ed65cfc0495fbb77fe49"; // identifiant d'activation du formulaire
 const PETITION_FORM_ACTION = `https://formsubmit.co/${PETITION_FORM_ID}`;
-const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_FORM_ID}`;
-const PETITION_TIMEOUT_MS = 15000;
+const PETITION_SUCCESS_PARAM = "signature";
+const PETITION_TIMEOUT_MS = 20000;
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
@@ -360,7 +360,7 @@ function setFormMessage(message, isError = false, field = null) {
   box.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-async function submitPetition(event) {
+function submitPetition(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const submitButton = $('button[type="submit"]', form);
@@ -404,57 +404,45 @@ async function submitPetition(event) {
     return;
   }
 
-  const timestamp = new Date().toISOString();
-  form.action = PETITION_FORM_ACTION;
-  form.elements.namedItem("_replyto").value = email;
-  const payload = {
-    _subject: "Signature de la pétition STOP AU MASSACRE",
-    _template: "table",
-    _honey: "",
-    _replyto: email,
-    nom,
-    prenom,
-    email,
-    date_naissance: values.date_naissance,
-    signature,
-    ville_pays: villePays,
-    message,
-    date_heure_signature: timestamp
-  };
   if (petitionInFlight) return;
   petitionInFlight = true;
   submitButton.disabled = true;
   submitButton.textContent = "Envoi en cours…";
   setFormMessage("Envoi de votre signature en cours…");
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
 
-  try {
-    const response = await fetch(PETITION_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload),
-      credentials: "omit",
-      referrerPolicy: "strict-origin-when-cross-origin",
-      signal: controller.signal
-    });
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result || String(result.success) !== "true") {
-      throw new Error("La transmission n'a pas été confirmée.");
-    }
-    setFormMessage("Merci. Votre signature a bien été transmise pour cette pétition.");
-    form.reset();
-  } catch (error) {
-    const message = error?.name === "AbortError"
-      ? "L'envoi a dépassé le délai prévu. Vérifiez votre connexion, puis réessayez."
-      : "La signature n'a pas pu être transmise. Vérifiez votre connexion, puis réessayez.";
-    setFormMessage(message, true);
-  } finally {
-    window.clearTimeout(timeoutId);
-    petitionInFlight = false;
-    submitButton.disabled = false;
-    submitButton.textContent = "Signer et transmettre →";
-  }
+  // Soumission native : plus fiable qu'un fetch (pas de blocage CORS/réseau) ; le prestataire redirige vers _next.
+  const set = (name, value) => { form.elements.namedItem(name).value = value; };
+  set("nom", nom);
+  set("prenom", prenom);
+  set("email", email);
+  set("signature", signature);
+  set("ville_pays", villePays);
+  set("message", message);
+  set("_replyto", email);
+  set("date_heure_signature", new Date().toISOString());
+  set("_next", `${location.origin}${location.pathname}?${PETITION_SUCCESS_PARAM}=1#petition`);
+  form.action = PETITION_FORM_ACTION;
+  form.method = "POST";
+  form.submit();
+
+  // Si la page est toujours affichée après le délai, l'envoi n'a pas abouti : réactiver le bouton.
+  window.setTimeout(resetPetitionButton, PETITION_TIMEOUT_MS);
+}
+
+function resetPetitionButton() {
+  if (!petitionInFlight) return;
+  petitionInFlight = false;
+  const button = $('#petition-form button[type="submit"]');
+  button.disabled = false;
+  button.textContent = "Signer et transmettre →";
+  setFormMessage("L'envoi n'a pas pu être confirmé. Vérifiez votre connexion, puis réessayez.", true);
+}
+
+function showPetitionResult() {
+  const params = new URLSearchParams(location.search);
+  if (params.get(PETITION_SUCCESS_PARAM) !== "1") return;
+  history.replaceState(null, "", `${location.pathname}#petition`);
+  setFormMessage("Merci. Votre signature a bien été transmise pour cette pétition.");
 }
 
 function showDialog(dialog) {
@@ -515,6 +503,8 @@ function init() {
     petitionForm.elements.namedItem("_replyto").value = normalizeField(event.currentTarget.value);
   });
   petitionForm.addEventListener("submit", submitPetition);
+  window.addEventListener("pageshow", (event) => { if (event.persisted) resetPetitionButton(); });
+  showPetitionResult();
   initDialogs();
   initOutboundLinkGuard();
 }
