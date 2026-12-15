@@ -58,6 +58,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .main-nav a:hover, .footer-link:hover, .footer-email:hover { color: #fff; text-decoration: underline; text-underline-offset: .25em; }
 .main-nav .nav-alert { color: #ffb1a9; }
 .main-nav a[aria-current="page"] { color: #fff; font-weight: 750; text-decoration: underline; text-decoration-color: #ef8880; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+[data-pending-view="accueil"] [data-view]:not([data-view="accueil"]),
+[data-pending-view="associations"] [data-view]:not([data-view="associations"]),
+[data-pending-view="adoption"] [data-view]:not([data-view="adoption"]),
+[data-pending-view="actualites"] [data-view]:not([data-view="actualites"]),
+[data-pending-view="petition"] [data-view]:not([data-view="petition"]),
+[data-pending-view="transparence"] [data-view]:not([data-view="transparence"]),
 [data-view][hidden] { display: none !important; }
 
 .hero {

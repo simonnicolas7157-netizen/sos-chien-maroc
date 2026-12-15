@@ -477,14 +477,12 @@ function initNavigation() {
   const links = document.querySelectorAll(".main-nav a");
   const main = $("#contenu");
   const routes = new Set(Array.from(views, (view) => view.dataset.view));
-  const aliases = { association: "associations", "petition-form": "petition" };
   let activeView = "";
 
   function showView(moveFocus) {
-    const fragment = window.location.hash.slice(1);
-    const route = aliases[fragment] || fragment;
-    const selected = routes.has(route) ? route : "accueil";
+    const selected = currentNavigationView();
     views.forEach((view) => { view.hidden = view.dataset.view !== selected; });
+    delete document.documentElement.dataset.pendingView;
     links.forEach((link) => {
       if (link.getAttribute("href") === `#${selected}`) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -494,12 +492,14 @@ function initNavigation() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   showView(false);
   window.addEventListener("load", () => {
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" })));
   }, { once: true });
   window.addEventListener("hashchange", () => showView(true));
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) showView(false);
+  });
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a");
     if (!link) return;

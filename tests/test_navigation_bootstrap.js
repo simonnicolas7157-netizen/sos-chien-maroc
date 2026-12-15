@@ -1,0 +1,51 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const source = readFileSync(join(__dirname, "..", "navigation-bootstrap.js"), "utf8");
+
+function start(fragment) {
+  const location = new URL(`https://example.test/?source=mobile${fragment}`);
+  const history = {
+    state: { existing: true },
+    scrollRestoration: "auto",
+    replacements: 0,
+    replaceState(state, title, url) {
+      assert.equal(state, this.state);
+      this.replacements += 1;
+      location.href = url;
+    }
+  };
+  const document = { documentElement: { dataset: {} } };
+  vm.runInNewContext(source, { window: { location, history }, document, URL });
+  return { location, history, document };
+}
+
+test("absent or invalid fragments open accueil without adding history", () => {
+  for (const fragment of ["", "#inconnue", "#toString"]) {
+    const { location, history, document } = start(fragment);
+    assert.equal(location.hash, "#accueil");
+    assert.equal(location.search, "?source=mobile");
+    assert.equal(history.replacements, 1);
+    assert.equal(history.scrollRestoration, "manual");
+    assert.equal(document.documentElement.dataset.pendingView, "accueil");
+  }
+});
+
+test("direct links and legacy aliases preserve their URL and selected view", () => {
+  for (const [fragment, route] of [
+    ["#accueil", "accueil"], ["#associations", "associations"],
+    ["#association", "associations"], ["#adoption", "adoption"],
+    ["#actualites", "actualites"], ["#petition", "petition"],
+    ["#petition-form", "petition"], ["#transparence", "transparence"]
+  ]) {
+    const { location, history, document } = start(fragment);
+    assert.equal(location.hash, fragment);
+    assert.equal(history.replacements, 0);
+    assert.equal(document.documentElement.dataset.pendingView, route);
+  }
+});
