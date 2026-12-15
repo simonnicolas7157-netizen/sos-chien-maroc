@@ -52,16 +52,18 @@ const ASSOCIATIONS = [
     specialties: ["Sauvetage d'urgence", "Soins vétérinaires", "Programme TNVR (stérilisation/vaccination)", "Adoption"],
     description: "Sanctuaire privé de 7 hectares créé en 2020, recueillant plus de 110 chiens sauvés de la rue et de la maltraitance. Fonctionne exclusivement grâce aux dons privés et au bénévolat, sans subvention publique.",
     website: "https://nosamispourlavie.org/",
+    adoptionUrl: "https://nosamispourlavie.org/all-chiens/",
     domain: "nosamispourlavie.org"
   },
   {
     name: "SFT Animal Sanctuary (Le Sanctuaire de la Faune de Tanger)",
     city: "Tanger",
     region: "Tanger-Tétouan-Al Hoceïma",
-    actions: ["sauvetage", "soins", "sterilisation"],
-    specialties: ["Refuge permanent", "Soins lourds", "Campagne TNVR", "Lutte contre la rage"],
+    actions: ["sauvetage", "soins", "sterilisation", "adoption"],
+    specialties: ["Refuge permanent", "Soins lourds", "Campagne TNVR", "Lutte contre la rage", "Adoption"],
     description: "Sanctuaire citoyen abritant plus de 1 000 animaux à Tanger, financé uniquement par les dons privés et fonctionnant sans aide gouvernementale.",
     website: "https://www.sftmorocco.org/",
+    adoptionUrl: "https://www.sftmorocco.org/adopt/",
     domain: "www.sftmorocco.org"
   },
   {
@@ -72,6 +74,7 @@ const ASSOCIATIONS = [
     specialties: ["Refuge", "Programme TNVR", "Parrainage", "Adoption internationale"],
     description: "Refuge associatif indépendant fondé en 2018 pour sauver des centaines de chiens errants d'Agadir, géré par une équipe dédiée et soutenu par des dons internationaux.",
     website: "https://www.saramorocco.com/",
+    adoptionUrl: "https://www.saramorocco.com/adopt",
     domain: "www.saramorocco.com"
   },
   {
@@ -95,9 +98,6 @@ const ASSOCIATIONS = [
     domain: "adantetouanweb.wordpress.com"
   }
 ];
-
-// Aucune fiche d'animal n'est publiée sans une page d'adoption officielle directement vérifiable.
-const CHIENS_ADOPTION = [];
 
 let petitionInFlight = false;
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -279,25 +279,37 @@ function actionLabel(action) {
   return labels[action] || action;
 }
 
+function adoptionAssociations() {
+  return ASSOCIATIONS.filter((association) =>
+    association.actions.includes("adoption") && association.adoptionUrl
+  );
+}
+
+function initAdoptionCities() {
+  const select = $("#adoption-city");
+  const cities = [...new Set(adoptionAssociations().map((association) => association.city))]
+    .sort((a, b) => a.localeCompare(b, "fr"));
+  cities.forEach((city) => {
+    const option = make("option", "", city);
+    option.value = city;
+    select.append(option);
+  });
+}
+
 function renderAdoptions() {
   const city = $("#adoption-city").value;
-  const profile = $("#adoption-profile").value;
-  const matches = CHIENS_ADOPTION.filter((dog) =>
-    (!city || dog.city === city) && (!profile || dog.profile === profile)
-  );
+  const matches = adoptionAssociations().filter((association) => !city || association.city === city);
   const list = $("#adoption-list");
   const fragment = document.createDocumentFragment();
-  const photoDialog = $("#photo-dialog");
-  const lightboxImage = $("#lightbox-image");
 
-  matches.forEach((dog) => {
+  matches.forEach((association) => {
     const card = make("article", "dog-card");
-    const photo = make("div", "dog-card__photo");
-    if (addPhoto(photo, dog.image, `Portrait de ${dog.name}`, photoDialog, lightboxImage)) card.append(photo);
-    card.append(make("h3", "", dog.name), make("p", "dog-card__meta", `${dog.age} · ${dog.city}`));
-    card.append(make("p", "dog-card__story", dog.story));
-    card.append(make("p", "dog-card__association", `Pris en charge par : ${dog.associationName}`));
-    const link = externalLink("Voir la fiche & adopter sur le site de l'association ↗", dog.adoptionUrl, "association", dog.domain);
+    card.append(
+      make("h3", "", association.name),
+      make("p", "dog-card__meta", [association.city, association.region].filter(Boolean).join(" · ")),
+      make("p", "dog-card__story", "Cette association propose l'adoption de chiens. Consultez directement son site officiel pour les disponibilités et les conditions.")
+    );
+    const link = externalLink("J'adopte ↗", association.adoptionUrl, "association", association.domain);
     if (link) card.append(link);
     else card.append(make("p", "form-error", "Lien d'adoption suspendu : la page officielle n'a pas pu être vérifiée."));
     fragment.append(card);
@@ -305,10 +317,10 @@ function renderAdoptions() {
 
   list.replaceChildren(fragment);
   $("#adoption-empty").hidden = matches.length > 0;
-  if (CHIENS_ADOPTION.length && !matches.length) {
-    $("#adoption-empty").textContent = "Aucun résultat pour ces filtres.";
+  if (city && !matches.length) {
+    $("#adoption-empty").textContent = "Aucune association d'adoption ne correspond à cette ville.";
   } else {
-    $("#adoption-empty").textContent = "Aucune fiche d'adoption vérifiée n'est disponible pour l'instant. Consultez directement les sources officielles des associations, une fois leur référencement confirmé.";
+    $("#adoption-empty").textContent = "Aucune association proposant l'adoption de chiens n'est disponible pour l'instant.";
   }
 }
 
@@ -557,12 +569,12 @@ function init() {
   $("#current-year").textContent = String(new Date().getFullYear());
   renderNews();
   renderAssociations();
+  initAdoptionCities();
   renderAdoptions();
   $("#association-city").addEventListener("change", renderAssociations);
   $("#association-specialty").addEventListener("change", renderAssociations);
   $("#association-search").addEventListener("input", renderAssociations);
   $("#adoption-city").addEventListener("change", renderAdoptions);
-  $("#adoption-profile").addEventListener("change", renderAdoptions);
   initDialogs();
   initOutboundLinkGuard();
 }

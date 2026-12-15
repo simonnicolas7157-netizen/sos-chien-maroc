@@ -24,10 +24,6 @@ function setup() {
     "#photo-dialog": element("dialog"),
     "#lightbox-image": element("img"),
     "#association-city": { value: "" },
-    "#adoption-city": { value: "" },
-    "#adoption-profile": { value: "" },
-    "#adoption-list": element("div"),
-    "#adoption-empty": element("p")
   };
   const document = {
     createElement: element,
@@ -46,17 +42,6 @@ test("news without images has no empty media container", () => {
   for (const card of nodes["#news-list"].children) {
     assert.deepEqual(card.children.map((child) => child.className), ["news-card__body"]);
   }
-});
-
-test("adoption without an image has no empty media container", () => {
-  const { context, nodes } = setup();
-  vm.runInContext(`CHIENS_ADOPTION.push({
-    name: "Chien", age: "Adulte", city: "Rabat", story: "Histoire",
-    associationName: "Association", image: ""
-  }); renderAdoptions();`, context);
-  const card = nodes["#adoption-list"].children[0];
-  assert.equal(card.children.some((child) => child.className === "dog-card__photo"), false);
-  assert.equal(card.children[0].tag, "h3");
 });
 
 test("valid images remain clickable and invalid image paths report an error", () => {

@@ -11,7 +11,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script src="./navigation-bootstrap.js?v=20261228"></script>
   <link rel="stylesheet" href="./styles.css?v=20261229">
-  <script src="./app.js?v=20261231" defer></script>
+  <script src="./app.js?v=20270101" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -170,23 +170,16 @@
       <div class="section-kicker"><span>04</span> ADOPTION RESPONSABLE</div>
       <div class="section-heading">
         <h2 id="adoption-title">Chiens à adopter <em>au Maroc</em></h2>
-        <p>Les annonces devront venir directement d'une association vérifiée. Aucune adoption ne se fait sur ce site.</p>
+        <p>Découvrez les associations vérifiées qui proposent l'adoption de chiens au Maroc. Les démarches se font directement auprès d'elles : ce site ne gère ni adoption ni collecte de fonds.</p>
       </div>
       <div class="filter-row">
         <label for="adoption-city">Ville</label>
         <select id="adoption-city">
           <option value="">Toutes les villes</option>
-          <option>Casablanca</option><option>Rabat</option><option>Marrakech</option>
-          <option>Agadir</option><option>Tanger</option><option>Essaouira</option>
-        </select>
-        <label class="search-label" for="adoption-profile">Profil</label>
-        <select id="adoption-profile">
-          <option value="">Tous les profils</option><option value="chiot">Chiot</option>
-          <option value="adulte">Adulte</option><option value="senior">Senior</option>
         </select>
       </div>
       <div class="card-grid" id="adoption-list" aria-live="polite"></div>
-      <p class="empty-state" id="adoption-empty">Aucune fiche d'adoption vérifiée n'est disponible pour l'instant. Consultez directement les sources officielles des associations, une fois leur référencement confirmé.</p>
+      <p class="empty-state" id="adoption-empty" role="status" aria-live="polite">Aucune association proposant l'adoption de chiens n'est disponible pour l'instant.</p>
     </section>
 
     <section class="section news-section" id="actualites" data-view="actualites" aria-labelledby="news-title">
