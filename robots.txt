@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sos-chien-maroc.fr/sitemap.xml
