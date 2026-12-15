@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#121417">
   <meta name="description" content="SOS Chien Maroc : sensibilisation, vérification des sources et redirection transparente vers les acteurs de la protection animale.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://formsubmit.co; form-action 'self' https://formsubmit.co mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://formspree.io; form-action 'self' https://formspree.io mailto:; upgrade-insecure-requests">
   <title>SOS Chien Maroc — Leur voix compte</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css?v=20261218">
-  <script src="./app.js?v=20261220" defer></script>
+  <script src="./app.js?v=20261221" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -67,7 +67,7 @@
           <p>La pétition est une démarche citoyenne indépendante. Ce site ne représente aucune autorité publique et ne prétend pas parler au nom des associations.</p>
           <button class="button button--subtle" type="button" data-open-petition>Lire les informations avant de signer <span aria-hidden="true">↗</span></button>
         </div>
-        <form class="petition-form" id="petition-form" action="https://formsubmit.co/a5c195552e53ed65cfc0495fbb77fe49" method="POST">
+        <form class="petition-form" id="petition-form" action="https://formspree.io/f/xzeggvrr" method="POST">
           <p class="form-heading">Votre signature</p>
           <div class="form-fields">
             <label>Nom
@@ -99,13 +99,12 @@
           </label>
           <p class="privacy-note">En signant, vous certifiez l'exactitude de vos informations et consentez à la transmission sécurisée de votre signature et de votre message de soutien dans le cadre de cette pétition. Vos données ne sont pas enregistrées dans une base publique sur ce site ; n'indiquez aucune information sensible.</p>
           <div class="honeypot" aria-hidden="true">
-            <label>Laisser ce champ vide <input name="_honey" tabindex="-1" autocomplete="off"></label>
+            <label>Laisser ce champ vide <input name="_gotcha" tabindex="-1" autocomplete="off"></label>
           </div>
           <button class="button button--urgent button--submit" type="submit">Signer et transmettre <span aria-hidden="true">→</span></button>
           <p class="form-status" id="petition-status" role="status" aria-live="polite" hidden></p>
           <p class="form-error" id="petition-error" role="alert" hidden></p>
-          <input type="hidden" name="_subject" value="Signature de la pétition STOP AU MASSACRE">
-          <input type="hidden" name="_template" value="table">
+          <input type="hidden" name="subject" value="Signature de la pétition STOP AU MASSACRE">
         </form>
       </div>
     </section>

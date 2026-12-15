@@ -1,8 +1,7 @@
 "use strict";
 
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
-const PETITION_FORM_ID = "a5c195552e53ed65cfc0495fbb77fe49"; // identifiant d'activation du formulaire
-const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_FORM_ID}`;
+const PETITION_ENDPOINT = "https://formspree.io/f/xzeggvrr";
 const PETITION_TIMEOUT_MS = 25000;
 const PETITION_SUCCESS_DISPLAY_MS = 3000;
 
@@ -365,39 +364,17 @@ function setFormMessage(message, isError = false, field = null, isPending = fals
 }
 
 async function postPetition(fields, signal) {
+  const body = new FormData();
+  Object.entries(fields).forEach(([name, value]) => body.append(name, value));
   const response = await fetch(PETITION_ENDPOINT, {
     method: "POST",
     headers: { Accept: "application/json" },
-    body: new URLSearchParams(fields),
+    body,
     credentials: "omit",
+    redirect: "error",
     signal
   });
-  if (!response.ok) {
-    return { accepted: false, refused: false, httpStatus: response.status };
-  }
-  let result;
-  try {
-    result = await response.json();
-  } catch (error) {
-    if (error?.name === "AbortError") throw error;
-    result = null;
-  }
-  const success = result?.success;
-  return {
-    accepted: response.ok && (success === true || success === "true"),
-    refused: success === false || success === "false",
-    serviceMessage: typeof result?.message === "string" ? result.message.slice(0, 300) : ""
-  };
-}
-
-function refusalMessage(serviceMessage) {
-  if (/activat/i.test(serviceMessage)) {
-    return "Le service indique que le formulaire nécessite une activation. La réception n'est pas confirmée ; contactez-nous avant de réessayer.";
-  }
-  if (/web server|referer|origin/i.test(serviceMessage)) {
-    return "Le service indique un problème de vérification de l'origine. La réception n'est pas confirmée ; contactez-nous avant de réessayer.";
-  }
-  return "Le service a signalé un refus. La réception n'est pas confirmée ; contactez-nous avant de réessayer pour éviter un doublon.";
+  return response;
 }
 
 async function submitPetition(event) {
@@ -413,7 +390,7 @@ async function submitPetition(event) {
     setFormMessage("Veuillez compléter les champs obligatoires et corriger les valeurs signalées.", true, firstInvalid);
     return;
   }
-  if (normalizeField(String(values._honey || ""))) {
+  if (normalizeField(String(values._gotcha || ""))) {
     setFormMessage("Envoi refusé par le contrôle anti-spam. Vérifiez le formulaire.", true);
     return;
   }
@@ -453,30 +430,24 @@ async function submitPetition(event) {
     const controller = new AbortController();
     timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
     const fields = {
-      _subject: "Signature de la pétition STOP AU MASSACRE",
-      _template: "table",
-      _honey: "",
-      _replyto: email,
+      subject: "Signature de la pétition STOP AU MASSACRE",
+      _gotcha: "",
       nom, prenom, email,
       date_naissance: String(values.date_naissance),
       signature, ville_pays: villePays, message,
       engagement: "Oui",
       date_heure_signature: new Date().toISOString()
     };
-    const outcome = await postPetition(fields, controller.signal);
-    if (outcome.accepted) {
+    const response = await postPetition(fields, controller.signal);
+    if (response.ok) {
       form.reset();
       setFormMessage("Votre signature a été acceptée pour transmission. Merci pour votre engagement.");
       petitionMessageTimer = window.setTimeout(() => setFormMessage(""), PETITION_SUCCESS_DISPLAY_MS);
-    } else if (outcome.httpStatus) {
-      const reason = outcome.httpStatus === 403
-        ? "Le service a refusé la requête (code 403)."
-        : `Le service a répondu par une erreur (code ${outcome.httpStatus}).`;
-      setFormMessage(`${reason} La réception n'est pas confirmée ; contactez-nous avant de réessayer pour éviter un doublon.`, true);
-    } else if (outcome.refused) {
-      setFormMessage(refusalMessage(outcome.serviceMessage), true);
     } else {
-      throw new Error("Réponse de transmission non reconnue");
+      const reason = response.status === 403
+        ? "Le service a refusé la requête (code 403)."
+        : `Le service a répondu par une erreur (code ${response.status}).`;
+      setFormMessage(`${reason} La réception n'est pas confirmée ; contactez-nous avant de réessayer pour éviter un doublon.`, true);
     }
   } catch (error) {
     const reason = error?.name === "AbortError"
