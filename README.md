@@ -10,7 +10,7 @@ Le domaine personnalisé est `sos-chien-maroc.fr` (déclaré dans `CNAME`). Chez
 
 ## Navigation
 
-Les rubriques se sélectionnent depuis le menu principal. Ce sont des vues exclusives pilotées par le fragment d'URL : `#accueil`, `#associations` (ou `#association`), `#adoption`, `#actualites`, `#petition` et `#transparence`. Sans fragment reconnu, l'URL est remplacée par `#accueil` sans ajouter d'entrée à l'historique. Une initialisation avant affichage masque les autres vues jusqu'au chargement de l'application ; les liens directs et l'historique restent utilisables. Sans JavaScript, toutes les rubriques restent accessibles comme sections de la page.
+Les rubriques se sélectionnent depuis le menu principal. Ce sont des vues exclusives pilotées par le fragment d'URL : `#accueil`, `#associations` (ou `#association`), `#adoption`, `#actualites`, `#petition` et `#transparence`. Sans fragment reconnu, l'URL est remplacée par `#accueil` sans ajouter d'entrée à l'historique. Une initialisation avant affichage masque les autres vues et suit les changements de fragment jusqu'au chargement de l'application ; les liens directs et l'historique restent utilisables. Sans JavaScript, toutes les rubriques restent accessibles comme sections de la page.
 
 Vérifier l'initialisation des vues avec `node --test tests/test_navigation_bootstrap.js`.
 

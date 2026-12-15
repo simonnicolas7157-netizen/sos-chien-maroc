@@ -21,19 +21,46 @@ function start(fragment) {
     }
   };
   const document = { documentElement: { dataset: {} } };
-  vm.runInNewContext(source, { window: { location, history }, document, URL });
-  return { location, history, document };
+  const listeners = {};
+  const scrolls = [];
+  const window = {
+    location, history,
+    addEventListener(name, callback) { listeners[name] = callback; },
+    scrollTo(x, y) { scrolls.push([x, y]); }
+  };
+  vm.runInNewContext(source, { window, document, URL });
+  return { location, history, document, listeners, scrolls };
 }
 
 test("absent or invalid fragments open accueil without adding history", () => {
   for (const fragment of ["", "#inconnue", "#toString"]) {
-    const { location, history, document } = start(fragment);
+    const { location, history, document, scrolls } = start(fragment);
     assert.equal(location.hash, "#accueil");
     assert.equal(location.search, "?source=mobile");
     assert.equal(history.replacements, 1);
     assert.equal(history.scrollRestoration, "manual");
     assert.equal(document.documentElement.dataset.pendingView, "accueil");
+    assert.deepEqual(scrolls, [[0, 0]]);
   }
+});
+
+test("view follows hash changes before the deferred app is ready", () => {
+  const { location, document, listeners, scrolls } = start("#associations");
+  location.hash = "#accueil";
+  listeners.hashchange();
+  assert.equal(document.documentElement.dataset.pendingView, "accueil");
+  assert.deepEqual(scrolls, [[0, 0], [0, 0]]);
+
+  location.hash = "#inconnue";
+  listeners.hashchange();
+  assert.equal(location.hash, "#accueil");
+  assert.equal(document.documentElement.dataset.pendingView, "accueil");
+
+  delete document.documentElement.dataset.pendingView;
+  location.hash = "#adoption";
+  listeners.hashchange();
+  assert.equal(document.documentElement.dataset.pendingView, undefined);
+  assert.equal(location.hash, "#adoption");
 });
 
 test("direct links and legacy aliases preserve their URL and selected view", () => {

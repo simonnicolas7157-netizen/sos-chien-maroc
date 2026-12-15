@@ -15,3 +15,9 @@ function currentNavigationView() {
 
 if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
 document.documentElement.dataset.pendingView = currentNavigationView();
+window.scrollTo(0, 0);
+window.addEventListener("hashchange", () => {
+  if (!("pendingView" in document.documentElement.dataset)) return;
+  document.documentElement.dataset.pendingView = currentNavigationView();
+  window.scrollTo(0, 0);
+});
