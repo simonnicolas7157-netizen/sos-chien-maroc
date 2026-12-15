@@ -40,7 +40,8 @@ const ASSOCIATION_DOMAIN_ALLOWLIST = new Set([
   "www.sftmorocco.org",
   "www.saramorocco.com",
   "www.adanmaroc.org",
-  "adantetouanweb.wordpress.com"
+  "adantetouanweb.wordpress.com",
+  "livannah.ma"
 ]);
 
 // Actions sert aux filtres; specialties contient les libellés complets affichés et recherchés.
@@ -96,6 +97,16 @@ const ASSOCIATIONS = [
     description: "Association locale indépendante créée en 2017 dans le nord du Maroc, reposant uniquement sur des bénévoles et des dons citoyens pour secourir et stériliser les chiens des rues.",
     website: "https://adantetouanweb.wordpress.com/",
     domain: "adantetouanweb.wordpress.com"
+  },
+  {
+    name: "Livannah",
+    city: "Marrakech",
+    actions: ["sauvetage", "adoption"],
+    specialties: ["Sauvetage", "Adoption"],
+    description: "Association indépendante de protection des animaux à Marrakech, accueillant des chiens et proposant leur adoption.",
+    website: "https://livannah.ma/",
+    adoptionUrl: "https://livannah.ma/",
+    domain: "livannah.ma"
   }
 ];
 
