@@ -50,7 +50,17 @@ class NavigationMarkupTests(unittest.TestCase):
         cls.page.feed((Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8"))
 
     def test_home_has_no_navigation_controls(self):
-        self.assertEqual(self.page.home_controls, [])
+        self.assertEqual(self.page.home_controls, [(
+            "a",
+            {
+                "class": "button button--outline",
+                "href": "https://www.tiktok.com/@alerte.chiens.ma",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "data-external-kind": "tiktok-home",
+                "aria-label": "Nous suivre sur TikTok — SOS CHIEN MAROC (nouvelle fenêtre)",
+            },
+        )])
 
     def test_logo_links_to_home_with_a_local_image(self):
         logo_links = [

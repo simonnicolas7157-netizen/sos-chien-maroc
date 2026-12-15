@@ -138,6 +138,10 @@ function safeExternalUrl(value, kind, expectedDomain = "") {
       return url;
     }
 
+    if (kind === "tiktok-home") {
+      return url.href === "https://www.tiktok.com/@alerte.chiens.ma" ? url : null;
+    }
+
     if (kind === "tiktok") {
       const host = url.hostname.toLowerCase();
       const officialHost = host === "tiktok.com" || host.endsWith(".tiktok.com");
