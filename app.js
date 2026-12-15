@@ -359,6 +359,34 @@ function setFormMessage(message, isError = false, field = null) {
   box.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+async function postPetition({ headers, body }, signal) {
+  const response = await fetch(PETITION_ENDPOINT, {
+    method: "POST",
+    headers: { Accept: "application/json", ...headers },
+    body,
+    credentials: "omit",
+    signal
+  });
+  const result = await response.json().catch(() => null);
+  const success = result?.success;
+  return {
+    accepted: response.ok && (success === true || success === "true"),
+    refused: success === false || success === "false",
+    serviceMessage: typeof result?.message === "string" ? result.message.slice(0, 300) : ""
+  };
+}
+
+// Message affiché sans citer le prestataire ; le texte brut du service reste dans la console pour le diagnostic.
+function refusalMessage(serviceMessage) {
+  if (/activat/i.test(serviceMessage)) {
+    return "Le service de transmission n'est pas encore activé pour ce site. Aucune signature n'a été envoyée : l'administrateur doit confirmer l'activation, puis vous pourrez réessayer.";
+  }
+  if (/web server|referer|origin/i.test(serviceMessage)) {
+    return "Le service a refusé la requête car son origine n'a pas pu être vérifiée. Aucune signature n'a été envoyée ; rechargez la page et réessayez.";
+  }
+  return "Le service de transmission a refusé la signature. Aucune signature n'a été envoyée ; vérifiez vos informations puis réessayez, ou contactez-nous par e-mail si le problème persiste.";
+}
+
 async function submitPetition(event) {
   event.preventDefault();
   if (petitionInFlight) return;
@@ -411,29 +439,29 @@ async function submitPetition(event) {
   try {
     const controller = new AbortController();
     timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
-    const response = await fetch(PETITION_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        _subject: "Signature de la pétition STOP AU MASSACRE",
-        _template: "table",
-        _honey: "",
-        _replyto: email,
-        nom, prenom, email,
-        date_naissance: values.date_naissance,
-        signature, ville_pays: villePays, message,
-        engagement: "Oui",
-        date_heure_signature: new Date().toISOString()
-      }),
-      credentials: "omit",
-      signal: controller.signal
-    });
-    const result = await response.json();
-    if (response.ok && (result?.success === true || result?.success === "true")) {
+    const fields = {
+      _subject: "Signature de la pétition STOP AU MASSACRE",
+      _template: "table",
+      _replyto: email,
+      nom, prenom, email,
+      date_naissance: String(values.date_naissance),
+      signature, ville_pays: villePays, message,
+      engagement: "Oui",
+      date_heure_signature: new Date().toISOString()
+    };
+    let outcome = await postPetition({ headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...fields, _honey: "" }) }, controller.signal);
+    // Un refus explicite signifie qu'aucun e-mail n'est parti : on retente une fois en FormData sans risque de doublon.
+    if (outcome.refused) {
+      const formData = new FormData();
+      Object.entries({ ...fields, _honey: "" }).forEach(([key, value]) => formData.append(key, value));
+      outcome = await postPetition({ headers: {}, body: formData }, controller.signal);
+    }
+    if (outcome.accepted) {
       form.reset();
       setFormMessage("Merci. Votre signature a été acceptée par le service de transmission.");
-    } else if (result?.success === false || result?.success === "false") {
-      setFormMessage("Le service a refusé la signature. Veuillez réessayer plus tard.", true);
+    } else if (outcome.refused) {
+      console.warn("Signature refusée par le service :", outcome.serviceMessage);
+      setFormMessage(refusalMessage(outcome.serviceMessage), true);
     } else {
       throw new Error("Réponse de transmission non reconnue");
     }
