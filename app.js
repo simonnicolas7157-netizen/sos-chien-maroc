@@ -152,10 +152,11 @@ function externalLink(label, url, kind, domain = "") {
 }
 
 function addPhoto(container, path, alt, photoDialog, lightboxImage) {
+  if (path === "" || path == null) return false;
   const verifiedLocalPath = localImagePath(path);
   if (!verifiedLocalPath) {
-    container.append(make("span", "photo-placeholder", "Photo de terrain à ajouter après vérification des droits et du contexte."));
-    return;
+    container.append(make("span", "photo-placeholder", "Photo indisponible — vérifier le fichier local."));
+    return true;
   }
 
   const button = make("button", "photo-open");
@@ -175,6 +176,7 @@ function addPhoto(container, path, alt, photoDialog, lightboxImage) {
     photoDialog.showModal();
   });
   container.append(button);
+  return true;
 }
 
 function renderNews() {
@@ -186,8 +188,7 @@ function renderNews() {
   ACTUALITES.forEach((post) => {
     const card = make("article", "news-card");
     const photo = make("div", "news-card__photo");
-    addPhoto(photo, post.image, post.titre, photoDialog, lightboxImage);
-    card.append(photo);
+    if (addPhoto(photo, post.image, post.titre, photoDialog, lightboxImage)) card.append(photo);
 
     const body = make("div", "news-card__body");
     const meta = make("div", "news-card__meta");
@@ -292,8 +293,8 @@ function renderAdoptions() {
   matches.forEach((dog) => {
     const card = make("article", "dog-card");
     const photo = make("div", "dog-card__photo");
-    addPhoto(photo, dog.image, `Portrait de ${dog.name}`, photoDialog, lightboxImage);
-    card.append(photo, make("h3", "", dog.name), make("p", "dog-card__meta", `${dog.age} · ${dog.city}`));
+    if (addPhoto(photo, dog.image, `Portrait de ${dog.name}`, photoDialog, lightboxImage)) card.append(photo);
+    card.append(make("h3", "", dog.name), make("p", "dog-card__meta", `${dog.age} · ${dog.city}`));
     card.append(make("p", "dog-card__story", dog.story));
     card.append(make("p", "dog-card__association", `Pris en charge par : ${dog.associationName}`));
     const link = externalLink("Voir la fiche & adopter sur le site de l'association ↗", dog.adoptionUrl, "association", dog.domain);
