@@ -372,7 +372,16 @@ async function postPetition(fields, signal) {
     credentials: "omit",
     signal
   });
-  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    return { accepted: false, refused: false, httpStatus: response.status };
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    if (error?.name === "AbortError") throw error;
+    result = null;
+  }
   const success = result?.success;
   return {
     accepted: response.ok && (success === true || success === "true"),
@@ -459,6 +468,11 @@ async function submitPetition(event) {
       form.reset();
       setFormMessage("Votre signature a été acceptée pour transmission. Merci pour votre engagement.");
       petitionMessageTimer = window.setTimeout(() => setFormMessage(""), PETITION_SUCCESS_DISPLAY_MS);
+    } else if (outcome.httpStatus) {
+      const reason = outcome.httpStatus === 403
+        ? "Le service a refusé la requête (code 403)."
+        : `Le service a répondu par une erreur (code ${outcome.httpStatus}).`;
+      setFormMessage(`${reason} La réception n'est pas confirmée ; contactez-nous avant de réessayer pour éviter un doublon.`, true);
     } else if (outcome.refused) {
       setFormMessage(refusalMessage(outcome.serviceMessage), true);
     } else {
