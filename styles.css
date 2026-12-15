@@ -129,27 +129,27 @@ h1, h2, h3, p { margin-top: 0; }
 .petition-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(360px, 1.1fr); gap: clamp(2.5rem, 7vw, 7rem); max-width: var(--content); margin: auto; }
 .petition-grid > div { max-width: 510px; }
 .petition-grid p:not(.section-intro) { color: var(--muted); }
-.petition-form { padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--line); background: #121417; }
-.form-heading { margin-bottom: 1.2rem; font-size: 1.15rem; font-weight: 750; }
-.form-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.form-fields label, .filter-row label { display: flex; flex-direction: column; gap: .42rem; color: #e2e4e9; font-size: .78rem; font-weight: 650; }
-.form-fields__wide { grid-column: 1 / -1; }
+.support-widget {
+  display: grid; justify-items: start; gap: .9rem; min-width: 0;
+  padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--line); background: #121417;
+}
+.support-widget__heading { margin: 0; color: #e2e4e9; font-size: 1.15rem; font-weight: 750; }
+.support-widget__count { margin: 0; color: #fff; font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.support-widget__button {
+  min-height: 48px; padding: .75rem 1.2rem; border: 1px solid transparent; border-radius: 2px;
+  background: var(--red); color: #fff; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer;
+}
+.support-widget__button:hover:not(:disabled) { background: var(--red-bright); }
+.support-widget__button:focus-visible { outline: 3px solid #f3a342; outline-offset: 3px; }
+.support-widget__button:disabled { border-color: var(--line); background: #272d35; color: #d6fff0; cursor: not-allowed; }
+.support-widget__status { min-height: 1.4em; margin: 0; color: #d6fff0; font-size: .82rem; overflow-wrap: anywhere; }
+.support-widget__notice { margin: 0; color: var(--muted); font-size: .72rem; line-height: 1.55; overflow-wrap: anywhere; }
+.filter-row label { display: flex; flex-direction: column; gap: .42rem; color: #e2e4e9; font-size: .78rem; font-weight: 650; }
 input, select, textarea { min-width: 0; min-height: 46px; padding: .65rem .75rem; border: 1px solid #454b54; border-radius: 2px; background: #1b1f25; color: var(--paper); }
 textarea { min-height: 110px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: #89909a; }
 input:focus, select:focus, textarea:focus { border-color: #e1947f; }
-.field-note { display: block; color: var(--muted); font-size: .7rem; font-weight: 400; }
-.check-row { display: flex; align-items: flex-start; gap: .7rem; margin-top: 1.2rem; color: #e4e5e9; font-size: .77rem; }
-.check-row input { flex: 0 0 18px; width: 18px; min-height: 18px; margin: .18rem 0 0; accent-color: var(--red); }
-.privacy-note { margin: .9rem 0; color: #aeb3bc; font-size: .7rem; }
-.privacy-note strong { color: var(--paper); }
-.honeypot { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
-.form-status, .form-error { margin: .8rem 0 0; font-size: .82rem; }
-.form-status, .form-error { padding: .85rem 1rem; border-radius: 8px; font-size: .95rem; font-weight: 600; line-height: 1.45; scroll-margin: 6rem; }
-.form-status[hidden], .form-error[hidden] { display: none; }
-.form-status { color: #d6fff0; background: rgba(16,185,129,.16); border: 1px solid #10B981; }
-.form-status--pending { color: #ffe4b3; background: rgba(217,119,6,.12); border-color: #d97706; }
-.form-error { color: #ffe0dc; background: rgba(185,28,28,.28); border: 1px solid #ef4444; }
+.form-error { margin: .8rem 0 0; padding: .85rem 1rem; border: 1px solid #ef4444; border-radius: 8px; background: rgba(185,28,28,.28); color: #ffe0dc; font-size: .95rem; font-weight: 600; line-height: 1.45; scroll-margin: 6rem; }
 
 .section-heading { max-width: 800px; margin-bottom: 2.4rem; }
 .section-heading > p { max-width: 720px; color: var(--muted); }
@@ -265,8 +265,6 @@ input:focus, select:focus, textarea:focus { border-color: #e1947f; }
   .directory-request { align-items: stretch; flex-direction: column; }
   .directory-request .button { width: 100%; }
   .card-grid, .news-grid { grid-template-columns: 1fr; }
-  .form-fields { grid-template-columns: 1fr; }
-  .form-fields__wide { grid-column: auto; }
   .footer-main { align-items: flex-start; flex-direction: column; }
   .footer-email { margin-left: 0; }
   .footer-bottom { align-items: flex-start; flex-direction: column; }

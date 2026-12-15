@@ -46,8 +46,8 @@
   }
   </script>
   <script src="./navigation-bootstrap.js?v=20261228"></script>
-  <link rel="stylesheet" href="./styles.css?v=20261229">
-  <script src="./app.js?v=20270102" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20270104">
+  <script src="./app.js?v=20270104" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -89,50 +89,18 @@
       <div class="section-kicker"><span>01</span> MOBILISATION CITOYENNE</div>
       <div class="petition-grid">
         <div>
-          <h2 id="petition-title">STOP AU MASSACRE <span>— Signer la pétition</span></h2>
+          <h2 id="petition-title">STOP AU MASSACRE <span>— Soutien citoyen anonyme</span></h2>
           <p class="section-intro">Nous demandons l'arrêt des massacres de chiens et la priorité à des réponses durables, humaines et encadrées : stérilisation, vaccination, refuges adaptés et coopération avec les associations de protection animale.</p>
-          <p>La pétition est une démarche citoyenne indépendante. Ce site ne représente aucune autorité publique et ne prétend pas parler au nom des associations.</p>
-          <button class="button button--subtle" type="button" data-open-petition>Lire les informations avant de signer <span aria-hidden="true">↗</span></button>
+          <p>Cette initiative d'information indépendante ne représente aucune autorité publique et ne parle pas au nom des associations.</p>
+          <button class="button button--subtle" type="button" data-open-petition>Comprendre le soutien et le compteur <span aria-hidden="true">↗</span></button>
         </div>
-        <form class="petition-form" id="petition-form" action="https://formspree.io/f/xzeggvrr" method="POST">
-          <p class="form-heading">Votre signature</p>
-          <div class="form-fields">
-            <label>Nom
-              <input id="petition-nom" name="nom" autocomplete="family-name" required maxlength="80">
-            </label>
-            <label>Prénom
-              <input id="petition-prenom" name="prenom" autocomplete="given-name" required maxlength="80">
-            </label>
-            <label class="form-fields__wide">E-mail
-              <input id="petition-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254">
-            </label>
-            <label class="form-fields__wide">Date de naissance
-              <input id="petition-date-naissance" name="date_naissance" type="date" required>
-              <span class="field-note">Réservé aux personnes majeures (18 ans et plus).</span>
-            </label>
-            <label class="form-fields__wide">Signature numérique — saisissez votre prénom et votre nom, dans l'ordre de votre choix
-              <input id="petition-signature" name="signature" autocomplete="off" required maxlength="160">
-            </label>
-            <label class="form-fields__wide">Ville / Pays (facultatif)
-              <input id="petition-ville-pays" name="ville_pays" autocomplete="address-level2" maxlength="120">
-            </label>
-            <label class="form-fields__wide">Message (facultatif)
-              <textarea id="petition-message" name="message" rows="4" maxlength="1500"></textarea>
-            </label>
-          </div>
-          <label class="check-row">
-            <input name="engagement" type="checkbox" required>
-            <span>Je certifie l'exactitude de mes informations et j'appose ma signature numérique pour soutenir cette pétition STOP AU MASSACRE.</span>
-          </label>
-          <p class="privacy-note">En signant, vous affirmez votre soutien et consentez à la transmission sécurisée de votre signature et de votre message pour faire entendre notre mobilisation en faveur des chiens au Maroc. Vos données ne sont pas affichées dans une base publique sur ce site ; merci de ne pas indiquer d'informations sensibles. Chaque signature compte pour porter notre appel auprès des acteurs concernés.</p>
-          <div class="honeypot" aria-hidden="true">
-            <label>Laisser ce champ vide <input name="_gotcha" tabindex="-1" autocomplete="off"></label>
-          </div>
-          <button class="button button--urgent button--submit" type="submit">Signer et transmettre <span aria-hidden="true">→</span></button>
-          <p class="form-status" id="petition-status" role="status" aria-live="polite" hidden></p>
-          <p class="form-error" id="petition-error" role="alert" hidden></p>
-          <input type="hidden" name="subject" value="Signature de la pétition STOP AU MASSACRE">
-        </form>
+        <div class="support-widget" aria-labelledby="support-widget-title">
+          <p class="support-widget__heading" id="support-widget-title">Soutien enregistré dans ce navigateur</p>
+          <p class="support-widget__count" id="support-count" aria-live="polite">Chargement…</p>
+          <button class="support-widget__button" id="support-button" type="button" aria-pressed="false">Je soutiens</button>
+          <p class="support-widget__status" id="support-status" role="status" aria-live="polite"></p>
+          <p class="support-widget__notice">Initiative d'information indépendante (non associative). Aucun nom ou e-mail n'est demandé ni transmis. Le nombre affiché est local à ce navigateur, n'est pas un total global et n'est envoyé à aucun service tiers. Un jeton aléatoire et l'heure du soutien restent dans ce navigateur pour limiter les doublons si le stockage est disponible.</p>
+        </div>
       </div>
     </section>
 
@@ -256,11 +224,11 @@
 
   <dialog class="info-dialog" id="petition-info" aria-labelledby="petition-info-title">
     <button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button>
-    <p class="eyebrow">AVANT DE SIGNER</p>
-    <h2 id="petition-info-title">Une signature, des données personnelles.</h2>
-    <p>Le formulaire demande votre nom, prénom, e-mail, date de naissance, signature numérique, ainsi qu'une ville/pays et un message facultatifs. Les données saisies sont transmises de manière sécurisée à l'adresse de réception dédiée à la pétition par un prestataire de formulaire tiers. SOS Chien Maroc ne dispose pas de serveur ni de base de données pour les stocker.</p>
-    <p>Ne signez que si vous avez 18 ans ou plus et après avoir lu les informations de transparence. Vous pouvez fermer cette fenêtre sans transmettre vos données.</p>
-    <a class="button button--urgent" href="#petition" data-go-to-form>Accéder au formulaire <span aria-hidden="true">↓</span></a>
+    <p class="eyebrow">SOUTIEN CITOYEN</p>
+    <h2 id="petition-info-title">Un clic, sans identité à saisir.</h2>
+    <p>Aucun nom, e-mail, date de naissance ou message n'est demandé. Un jeton aléatoire et l'heure du soutien sont conservés dans le stockage local de votre navigateur, si celui-ci est disponible, pour limiter les doublons ; ils ne sont pas envoyés au compteur. Sinon, le verrouillage ne dure que le temps de l'ouverture de la page.</p>
+    <p>Aucun service tiers n'est contacté : le chiffre affiché correspond uniquement au soutien enregistré dans ce navigateur et n'est pas un compteur global.</p>
+    <p>Si le stockage local est indisponible, le soutien reste verrouillé jusqu'à la fermeture ou l'actualisation de cette page, mais ne peut pas être conservé durablement.</p>
   </dialog>
 
   <dialog class="info-dialog" id="legal-info" aria-labelledby="legal-title">
@@ -272,13 +240,13 @@
       <p>SOS Chien Maroc est un annuaire indépendant et une plateforme de sensibilisation et de pétition. Il ne représente ni une autorité, ni les associations mentionnées sur leurs propres sites.</p>
       <h3>Aucune transaction financière</h3>
       <p>Aucune somme n'est collectée sur sos-chien-maroc.fr. N'envoyez pas d'argent à un compte personnel au nom de ce site.</p>
-      <h3>Traitement des signatures</h3>
-      <p>Le nom, le prénom, l'e-mail, la date de naissance, la ville/pays et le message facultatifs, ainsi que la signature numérique, sont transmis par un prestataire de formulaire tiers uniquement pour cette pétition. Les données ne sont pas enregistrées dans ce site statique. La signature exprime un soutien à cette pétition et ne constitue pas un dispositif de vérification d'identité.</p>
-      <p>Le formulaire est destiné aux personnes majeures. N'envoyez pas de données si vous n'acceptez pas cette transmission. Le service tiers peut traiter les données selon ses propres conditions ; vérifiez-les avant la mise en production et définissez une durée de conservation et une procédure de suppression pour la boîte destinataire.</p>
+      <h3>Soutien citoyen local</h3>
+      <p>Aucun nom, e-mail, date de naissance ou message n'est demandé ni transmis. Un jeton aléatoire et l'heure du soutien sont conservés dans le stockage local du navigateur, si celui-ci est disponible, pour limiter les doublons. Aucun service tiers n'est contacté et le nombre affiché est local, pas un total global. Ce stockage peut être supprimé par l'utilisateur dans les réglages de son navigateur.</p>
+      <p>Si le stockage local est indisponible, le soutien reste verrouillé jusqu'à la fermeture ou l'actualisation de cette page, mais ne peut pas être conservé durablement.</p>
       <h3>Liens et référencements</h3>
       <p>Les liens externes sont fournis à titre informatif. Malgré les vérifications préalables, SOS Chien Maroc ne contrôle pas leur disponibilité ni leur contenu futur. Les associations peuvent demander une rectification ou un retrait via le lien de contact par e-mail en pied de page.</p>
       <h3>Sécurité de l'hébergement</h3>
-      <p>Le site est statique et ne comporte ni compte utilisateur, ni stockage local des signatures. La politique CSP et la politique de référent sont définies dans la page. Les en-têtes HTTP de sécurité ne peuvent pas tous être configurés par une balise HTML ; leur présence doit être confirmée auprès de l'hébergeur après déploiement.</p>
+      <p>Le site est statique et ne comporte ni compte utilisateur ni base locale de signatures. La politique CSP et la politique de référent sont définies dans la page. Les en-têtes HTTP de sécurité ne peuvent pas tous être configurés par une balise HTML ; leur présence doit être confirmée auprès de l'hébergeur après déploiement.</p>
     </div>
   </dialog>
 

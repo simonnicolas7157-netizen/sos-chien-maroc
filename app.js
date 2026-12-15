@@ -1,9 +1,7 @@
 "use strict";
 
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
-const PETITION_ENDPOINT = "https://formspree.io/f/xzeggvrr";
-const PETITION_TIMEOUT_MS = 25000;
-const PETITION_SUCCESS_DISPLAY_MS = 3000;
+const SUPPORT_STORAGE_KEY = "sos_chien_maroc_support_v1";
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
@@ -110,7 +108,8 @@ const ASSOCIATIONS = [
   }
 ];
 
-let petitionInFlight = false;
+let isSupportSubmitting = false;
+let supportLocked = false;
 const $ = (selector, root = document) => root.querySelector(selector);
 const make = (tag, className, text) => {
   const element = document.createElement(tag);
@@ -339,156 +338,121 @@ function renderAdoptions() {
   }
 }
 
-function normalizeField(value) {
-  return value.trim().replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ");
-}
-
-function normalizeMessage(value) {
-  return value
-    .replace(/\r\n?/g, "\n")
-    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
-    .split("\n")
-    .map((line) => line.replace(/[ \t]+/g, " ").trim())
-    .join("\n")
-    .trim();
-}
-
-function validPersonName(value) {
-  return /^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]{0,79}$/u.test(value);
-}
-
-function validEmail(value) {
-  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
-}
-
-function isValidDateOfBirth(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const birth = new Date(Date.UTC(year, month - 1, day));
-  if (birth.getUTCFullYear() !== year || birth.getUTCMonth() !== month - 1 || birth.getUTCDate() !== day) return false;
-
-  const now = new Date();
-  let age = now.getUTCFullYear() - year;
-  const birthdayHasPassed = now.getUTCMonth() + 1 > month || (now.getUTCMonth() + 1 === month && now.getUTCDate() >= day);
-  if (!birthdayHasPassed) age -= 1;
-  return birth.getTime() <= Date.now() && age >= 18;
-}
-
-let petitionMessageTimer;
-
-function setFormMessage(message, isError = false, field = null, isPending = false) {
-  window.clearTimeout(petitionMessageTimer);
-  const status = $("#petition-status");
-  const error = $("#petition-error");
-  status.textContent = isError ? "" : message;
-  status.hidden = isError || !message;
-  status.classList.toggle("form-status--pending", isPending);
-  error.textContent = isError ? message : "";
-  error.hidden = !isError || !message;
-  if (!message) return;
-  if (field && typeof field.focus === "function") field.focus({ preventScroll: true });
-  const box = isError ? error : status;
-  box.scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-async function postPetition(fields, signal) {
-  const body = new FormData();
-  Object.entries(fields).forEach(([name, value]) => body.append(name, value));
-  const response = await fetch(PETITION_ENDPOINT, {
-    method: "POST",
-    headers: { Accept: "application/json" },
-    body,
-    credentials: "omit",
-    redirect: "error",
-    signal
-  });
-  return response;
-}
-
-async function submitPetition(event) {
-  event.preventDefault();
-  if (petitionInFlight) return;
-  const form = event.currentTarget;
-  const submitButton = $('button[type="submit"]', form);
-  const values = Object.fromEntries(new FormData(form).entries());
-
-  setFormMessage("");
-  if (!form.checkValidity()) {
-    const firstInvalid = form.querySelector(":invalid");
-    setFormMessage("Veuillez compléter les champs obligatoires et corriger les valeurs signalées.", true, firstInvalid);
-    return;
-  }
-  if (normalizeField(String(values._gotcha || ""))) {
-    setFormMessage("Envoi refusé par le contrôle anti-spam. Vérifiez le formulaire.", true);
-    return;
-  }
-
-  const nom = normalizeField(String(values.nom || ""));
-  const prenom = normalizeField(String(values.prenom || ""));
-  const email = normalizeField(String(values.email || ""));
-  const signature = normalizeField(String(values.signature || "").replace(/\s+/g, " "));
-  if (!validPersonName(nom) || !validPersonName(prenom)) {
-    setFormMessage("Veuillez saisir un nom et un prénom valides (lettres, espaces, apostrophes, points ou traits d'union).", true, form.elements.namedItem(validPersonName(nom) ? "prenom" : "nom"));
-    return;
-  }
-  if (!validEmail(email)) {
-    setFormMessage("Veuillez saisir une adresse e-mail valide.", true, form.elements.namedItem("email"));
-    return;
-  }
-  if (!isValidDateOfBirth(String(values.date_naissance || ""))) {
-    setFormMessage("La date de naissance doit être une date réelle et correspondre à une personne majeure (18 ans ou plus).", true, form.elements.namedItem("date_naissance"));
-    return;
-  }
-  const normalizeSignature = (value) => value.normalize("NFC").toLocaleLowerCase("fr");
-  if (![`${prenom} ${nom}`, `${nom} ${prenom}`].some((identity) => normalizeSignature(identity) === normalizeSignature(signature))) {
-    setFormMessage("Veuillez saisir votre prénom et votre nom dans la signature, dans l'ordre de votre choix.", true, form.elements.namedItem("signature"));
-    return;
-  }
-  const villePays = normalizeField(String(values.ville_pays || "")).replace(/[<>]/g, "");
-  const message = normalizeMessage(String(values.message || "")).replace(/[<>]/g, "");
-  if (villePays.length > 120 || message.length > 1500) {
-    setFormMessage("La ville/pays ou le message dépasse la longueur autorisée.", true, form.elements.namedItem("ville_pays"));
-    return;
-  }
-
-  petitionInFlight = true;
-  submitButton.disabled = true;
-  submitButton.textContent = "Envoi en cours…";
-  let timeoutId;
+function readStoredSupport() {
   try {
-    const controller = new AbortController();
-    timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
-    const fields = {
-      subject: "Signature de la pétition STOP AU MASSACRE",
-      _gotcha: "",
-      nom, prenom, email,
-      date_naissance: String(values.date_naissance),
-      signature, ville_pays: villePays, message,
-      engagement: "Oui",
-      date_heure_signature: new Date().toISOString()
-    };
-    const response = await postPetition(fields, controller.signal);
-    if (response.ok) {
-      form.reset();
-      setFormMessage("Votre signature a été acceptée pour transmission. Merci pour votre engagement.");
-      petitionMessageTimer = window.setTimeout(() => setFormMessage(""), PETITION_SUCCESS_DISPLAY_MS);
-    } else {
-      const reason = response.status === 403
-        ? "Le service a refusé la requête (code 403)."
-        : `Le service a répondu par une erreur (code ${response.status}).`;
-      setFormMessage(`${reason} La réception n'est pas confirmée ; contactez-nous avant de réessayer pour éviter un doublon.`, true);
-    }
-  } catch (error) {
-    const reason = error?.name === "AbortError"
-      ? "Le délai de réponse est dépassé."
-      : "La réponse du service est indisponible ou illisible.";
-    setFormMessage(`${reason} Votre signature a peut-être déjà été transmise : contactez-nous avant de réessayer pour éviter un doublon.`, false, null, true);
-  } finally {
-    window.clearTimeout(timeoutId);
-    petitionInFlight = false;
-    submitButton.disabled = false;
-    submitButton.textContent = "Signer et transmettre →";
+    const stored = window.localStorage.getItem(SUPPORT_STORAGE_KEY);
+    const record = stored ? JSON.parse(stored) : null;
+    return record?.supported === true;
+  } catch {
+    return false;
   }
+}
+
+function createSupportToken() {
+  const cryptoApi = window.crypto;
+  if (!cryptoApi) throw new Error("Secure random values are unavailable.");
+  if (typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID();
+
+  const bytes = new Uint8Array(16);
+  cryptoApi.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function setSupportLocked(message = "") {
+  supportLocked = true;
+  const button = $("#support-button");
+  button.disabled = true;
+  button.setAttribute("aria-pressed", "true");
+  button.textContent = "Soutien enregistré ✓";
+  if (message) $("#support-status").textContent = message;
+}
+
+function setSupportCounter(value) {
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error("Invalid support counter value.");
+  $("#support-count").textContent = new Intl.NumberFormat("fr-FR").format(value);
+}
+
+function persistLocalSupport() {
+  supportLocked = true;
+  const button = $("#support-button");
+  button.disabled = true;
+  button.setAttribute("aria-pressed", "true");
+  try {
+    window.localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify({
+      supported: true,
+      token: createSupportToken(),
+      timestamp: Date.now()
+    }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function registerSupport() {
+  if (readStoredSupport()) {
+    setSupportCounter(1);
+    setSupportLocked("Un soutien a déjà été enregistré dans ce navigateur.");
+    return;
+  }
+
+  setSupportCounter(1);
+  const stored = persistLocalSupport();
+  $("#support-status").textContent = stored
+    ? "Votre soutien est enregistré dans ce navigateur ; le total affiché est local et n'est pas partagé."
+    : "Votre soutien est enregistré pour cette page seulement ; stockage local indisponible et total non partagé.";
+}
+
+async function handleSupportClick() {
+  if (isSupportSubmitting || supportLocked) return;
+  isSupportSubmitting = true;
+  const button = $("#support-button");
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.textContent = "Enregistrement…";
+
+  try {
+    if (navigator.locks?.request) {
+      await navigator.locks.request(SUPPORT_STORAGE_KEY, { mode: "exclusive" }, registerSupport);
+    } else {
+      await registerSupport();
+    }
+  } catch {
+    $("#support-status").textContent = supportLocked
+      ? "Le soutien reste verrouillé sur cette page ; la synchronisation du compteur a échoué."
+      : "Le soutien n'a pas pu être enregistré. Veuillez réessayer.";
+  } finally {
+    isSupportSubmitting = false;
+    button.removeAttribute("aria-busy");
+    if (supportLocked) setSupportLocked();
+    else {
+      button.disabled = false;
+      button.textContent = "Je soutiens";
+    }
+  }
+}
+
+function initSupportWidget() {
+  const button = $("#support-button");
+  button.addEventListener("click", handleSupportClick);
+  window.addEventListener("storage", (event) => {
+    if (event.key !== SUPPORT_STORAGE_KEY || !event.newValue) return;
+    try {
+      if (JSON.parse(event.newValue)?.supported === true) {
+        setSupportCounter(1);
+        setSupportLocked("Un soutien a déjà été enregistré dans un autre onglet de ce navigateur.");
+      }
+    } catch {
+      return;
+    }
+  });
+
+  const alreadySupported = readStoredSupport();
+  setSupportCounter(alreadySupported ? 1 : 0);
+  if (alreadySupported) setSupportLocked("Un soutien a déjà été enregistré dans ce navigateur.");
 }
 
 function showDialog(dialog) {
@@ -555,11 +519,6 @@ function initDialogs() {
     if (event.target === petitionDialog || event.target === legalDialog || event.target === photoDialog) {
       closeDialog(event.target);
     }
-    if (event.target.closest("[data-go-to-form]")) {
-      event.preventDefault();
-      closeDialog(petitionDialog);
-      setTimeout(() => $("#petition-form [name=nom]").focus(), 0);
-    }
   });
 }
 
@@ -578,9 +537,7 @@ function initOutboundLinkGuard() {
 
 function init() {
   initNavigation();
-  const petitionForm = $("#petition-form");
-  petitionForm.noValidate = true;
-  petitionForm.addEventListener("submit", submitPetition);
+  initSupportWidget();
   $("#current-year").textContent = String(new Date().getFullYear());
   renderNews();
   renderAssociations();
