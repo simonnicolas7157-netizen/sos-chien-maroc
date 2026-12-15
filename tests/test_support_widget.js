@@ -78,6 +78,7 @@ test("initializes a local count and persists a random support record without net
   assert.equal(elements["#support-button"].textContent, "Soutien enregistré ✓");
   assert.equal(elements["#support-button"].disabled, true);
   assert.equal(elements["#support-button"].attributes["aria-pressed"], "true");
+  assert.match(elements["#support-status"].textContent, /Merci pour votre soutien/);
   assert.equal(requests.length, 0);
 });
 
@@ -111,7 +112,7 @@ test("storage events synchronize the lock across tabs", async () => {
   });
   assert.equal(elements["#support-button"].disabled, true);
   assert.equal(elements["#support-button"].attributes["aria-pressed"], "true");
-  assert.match(elements["#support-status"].textContent, /autre onglet/);
+  assert.match(elements["#support-status"].textContent, /déjà été pris en compte/);
 });
 
 test("works with memory-only locking and clearly reports session-only persistence", async () => {
@@ -121,8 +122,7 @@ test("works with memory-only locking and clearly reports session-only persistenc
   assert.equal(elements["#support-button"].disabled, true);
   assert.equal(elements["#support-button"].textContent, "Soutien enregistré ✓");
   assert.equal(elements["#support-count"].textContent, "1");
-  assert.match(elements["#support-status"].textContent, /stockage local indisponible/);
-  assert.match(elements["#support-status"].textContent, /cette page seulement/);
+  assert.match(elements["#support-status"].textContent, /prise en compte pour cette visite/);
   assert.equal(requests.length, 0);
 });
 
@@ -132,14 +132,19 @@ test("reports a retryable failure if the browser lock cannot be acquired", async
   context.navigator.locks.request = async () => { throw new Error("lock unavailable"); };
   await context.handleSupportClick();
   assert.equal(elements["#support-button"].disabled, false);
-  assert.equal(elements["#support-button"].textContent, "Je soutiens");
+  assert.equal(elements["#support-button"].textContent, "Soutenir la cause");
   assert.match(elements["#support-status"].textContent, /Veuillez réessayer/);
   assert.equal(values.size, 0);
 });
 
 test("petition markup has no personal-data form or external counter endpoint", () => {
   const html = readFileSync(join(__dirname, "..", "index.html"), "utf8");
+  const widget = html.match(/<div class="support-widget"[\s\S]*?<\/div>/)?.[0] || "";
   assert.doesNotMatch(html, /id="petition-form"|petition-nom|petition-prenom|petition-email|petition-date-naissance/);
+  assert.match(widget, /Votre soutien compte/);
+  assert.match(widget, /Soutenir la cause/);
+  assert.match(widget, /Une participation par appareil/);
+  assert.doesNotMatch(widget, /dans ce navigateur|en local|jeton aléatoire|heure du soutien|stockage|e-mail n'est demandé/);
   assert.doesNotMatch(html, /abacus\.jasoncameron\.dev/);
   assert.match(html, /connect-src 'self'; form-action 'self' mailto:/);
   assert.doesNotMatch(html, /formspree\.io/);

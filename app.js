@@ -395,15 +395,15 @@ function persistLocalSupport() {
 async function registerSupport() {
   if (readStoredSupport()) {
     setSupportCounter(1);
-    setSupportLocked("Un soutien a déjà été enregistré dans ce navigateur.");
+    setSupportLocked("Votre soutien a déjà été pris en compte. Merci pour votre engagement.");
     return;
   }
 
   setSupportCounter(1);
   const stored = persistLocalSupport();
   $("#support-status").textContent = stored
-    ? "Votre soutien est enregistré dans ce navigateur ; le total affiché est local et n'est pas partagé."
-    : "Votre soutien est enregistré pour cette page seulement ; stockage local indisponible et total non partagé.";
+    ? "Merci pour votre soutien. Votre participation a bien été prise en compte."
+    : "Merci pour votre soutien. Votre participation est prise en compte pour cette visite.";
 }
 
 async function handleSupportClick() {
@@ -422,7 +422,7 @@ async function handleSupportClick() {
     }
   } catch {
     $("#support-status").textContent = supportLocked
-      ? "Le soutien reste verrouillé sur cette page ; la synchronisation du compteur a échoué."
+      ? "Votre soutien a déjà été pris en compte."
       : "Le soutien n'a pas pu être enregistré. Veuillez réessayer.";
   } finally {
     isSupportSubmitting = false;
@@ -430,7 +430,7 @@ async function handleSupportClick() {
     if (supportLocked) setSupportLocked();
     else {
       button.disabled = false;
-      button.textContent = "Je soutiens";
+      button.textContent = "Soutenir la cause";
     }
   }
 }
@@ -443,7 +443,7 @@ function initSupportWidget() {
     try {
       if (JSON.parse(event.newValue)?.supported === true) {
         setSupportCounter(1);
-        setSupportLocked("Un soutien a déjà été enregistré dans un autre onglet de ce navigateur.");
+        setSupportLocked("Votre soutien a déjà été pris en compte. Merci pour votre engagement.");
       }
     } catch {
       return;
@@ -452,7 +452,7 @@ function initSupportWidget() {
 
   const alreadySupported = readStoredSupport();
   setSupportCounter(alreadySupported ? 1 : 0);
-  if (alreadySupported) setSupportLocked("Un soutien a déjà été enregistré dans ce navigateur.");
+  if (alreadySupported) setSupportLocked("Votre soutien a déjà été pris en compte. Merci pour votre engagement.");
 }
 
 function showDialog(dialog) {
