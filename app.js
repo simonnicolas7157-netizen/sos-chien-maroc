@@ -3,8 +3,7 @@
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
 const PETITION_FORM_ID = "a5c195552e53ed65cfc0495fbb77fe49"; // identifiant d'activation du formulaire
 const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_FORM_ID}`;
-const PETITION_TIMEOUT_MS = 90000;
-const PETITION_WAIT_NOTICE_MS = 15000;
+const PETITION_TIMEOUT_MS = 25000;
 const PETITION_SUCCESS_DISPLAY_MS = 3000;
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
@@ -365,11 +364,11 @@ function setFormMessage(message, isError = false, field = null, isPending = fals
   box.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-async function postPetition({ headers, body }, signal) {
+async function postPetition(fields, signal) {
   const response = await fetch(PETITION_ENDPOINT, {
     method: "POST",
-    headers: { Accept: "application/json", ...headers },
-    body,
+    headers: { Accept: "application/json" },
+    body: new URLSearchParams(fields),
     credentials: "omit",
     signal
   });
@@ -441,16 +440,13 @@ async function submitPetition(event) {
   submitButton.disabled = true;
   submitButton.textContent = "Envoi en cours…";
   let timeoutId;
-  let noticeId;
   try {
     const controller = new AbortController();
     timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
-    noticeId = window.setTimeout(() => {
-      setFormMessage("La réponse prend plus de temps que prévu. Veuillez patienter sans renvoyer votre signature.", false, null, true);
-    }, PETITION_WAIT_NOTICE_MS);
     const fields = {
       _subject: "Signature de la pétition STOP AU MASSACRE",
       _template: "table",
+      _honey: "",
       _replyto: email,
       nom, prenom, email,
       date_naissance: String(values.date_naissance),
@@ -458,7 +454,7 @@ async function submitPetition(event) {
       engagement: "Oui",
       date_heure_signature: new Date().toISOString()
     };
-    const outcome = await postPetition({ headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...fields, _honey: "" }) }, controller.signal);
+    const outcome = await postPetition(fields, controller.signal);
     if (outcome.accepted) {
       form.reset();
       setFormMessage("Votre signature a été acceptée pour transmission. Merci pour votre engagement.");
@@ -475,7 +471,6 @@ async function submitPetition(event) {
     setFormMessage(`${reason} Votre signature a peut-être déjà été transmise : contactez-nous avant de réessayer pour éviter un doublon.`, false, null, true);
   } finally {
     window.clearTimeout(timeoutId);
-    window.clearTimeout(noticeId);
     petitionInFlight = false;
     submitButton.disabled = false;
     submitButton.textContent = "Signer et transmettre →";
