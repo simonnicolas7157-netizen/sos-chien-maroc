@@ -10,7 +10,7 @@ Le domaine personnalisé est `sos-chien-maroc.fr` (déclaré dans `CNAME`). Chez
 
 ## Navigation
 
-Les rubriques sont des vues exclusives pilotées par le fragment d'URL : `#accueil`, `#associations` (ou `#association`), `#adoption`, `#actualites`, `#petition` et `#transparence`. Les liens directs et l'historique du navigateur restent utilisables. Sans JavaScript, toutes les rubriques restent accessibles comme sections de la page.
+Les rubriques se sélectionnent depuis le menu principal. Ce sont des vues exclusives pilotées par le fragment d'URL : `#accueil`, `#associations` (ou `#association`), `#adoption`, `#actualites`, `#petition` et `#transparence`. Les liens directs et l'historique du navigateur restent utilisables. Sans JavaScript, toutes les rubriques restent accessibles comme sections de la page.
 
 ## Données, associations et photos
 

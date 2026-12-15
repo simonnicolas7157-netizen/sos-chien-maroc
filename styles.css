@@ -89,7 +89,6 @@ h1, h2, h3, p { margin-top: 0; }
 .hero__lead { max-width: 650px; color: #c3c6cd; font-size: clamp(1rem, 1.5vw, 1.16rem); }
 .hero__lead strong { color: #fff; }
 .hero__caution { max-width: 620px; border-left: 2px solid var(--amber); padding-left: .8rem; color: #e2c6a9; font-size: .84rem; }
-.hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: 2rem; }
 .button {
   display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: .75rem;
   padding: .75rem 1rem; border: 1px solid transparent; border-radius: 2px;
@@ -103,8 +102,6 @@ h1, h2, h3, p { margin-top: 0; }
 .button--outline:hover { border-color: #fff; background: rgba(255,255,255,.07); }
 .button--subtle { padding: .55rem 0; background: none; border: 0; color: #e5b3aa; text-align: left; }
 .button--submit { width: 100%; margin-top: 1rem; }
-.text-link { padding: .7rem .4rem; color: var(--muted); font-size: .8rem; text-decoration: none; }
-.text-link:hover { color: white; }
 .hero__aside {
   position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end;
   min-height: 300px; padding: 1.5rem; border: 1px solid rgba(255,255,255,.2);
@@ -226,7 +223,6 @@ input:focus, select:focus, textarea:focus { border-color: #e1947f; }
 .news-card__link { display: inline-block; margin-top: .2rem; color: #e4a59a; font-size: .72rem; }
 .closing-banner { padding: clamp(3rem, 8vw, 7rem) 1.2rem; text-align: center; background: linear-gradient(120deg, #241a1a, #17191d 65%, #22252a); }
 .closing-banner h2 { font-size: clamp(2.2rem, 5.5vw, 4.7rem); }
-.closing-banner .button { margin-top: .7rem; }
 
 .site-footer { padding: 2.2rem clamp(1.2rem, 5vw, 4rem) 1rem; background: #0b0d0f; }
 .footer-main { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 2rem; max-width: var(--content); margin: 0 auto 2rem; }
@@ -264,8 +260,6 @@ input:focus, select:focus, textarea:focus { border-color: #e1947f; }
   .safety-bar { padding: .5rem .7rem; font-size: .63rem; line-height: 1.5; }
   .hero { padding: 3.8rem 1.2rem 3rem; }
   .hero h1 { font-size: clamp(2.45rem, 13vw, 4rem); }
-  .hero__actions { align-items: stretch; flex-direction: column; }
-  .hero__actions .button, .hero__actions .text-link { width: 100%; }
   .hero__aside { min-height: 170px; }
   .hero__index { right: 1rem; bottom: .7rem; }
   .ticker { justify-content: flex-start; gap: .25rem .55rem; font-size: .58rem; }
