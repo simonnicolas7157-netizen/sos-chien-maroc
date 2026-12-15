@@ -472,6 +472,48 @@ function closeDialog(dialog) {
   else dialog.removeAttribute("open");
 }
 
+function initNavigation() {
+  const views = document.querySelectorAll("[data-view]");
+  const links = document.querySelectorAll(".main-nav a");
+  const main = $("#contenu");
+  const routes = new Set(Array.from(views, (view) => view.dataset.view));
+  const aliases = { association: "associations", "petition-form": "petition" };
+  let activeView = "";
+
+  function showView(moveFocus) {
+    const fragment = window.location.hash.slice(1);
+    const route = aliases[fragment] || fragment;
+    const selected = routes.has(route) ? route : "accueil";
+    views.forEach((view) => { view.hidden = view.dataset.view !== selected; });
+    links.forEach((link) => {
+      if (link.getAttribute("href") === `#${selected}`) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    if (moveFocus && selected !== activeView) main.focus({ preventScroll: true });
+    activeView = selected;
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  showView(false);
+  window.addEventListener("load", () => {
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" })));
+  }, { once: true });
+  window.addEventListener("hashchange", () => showView(true));
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link) return;
+    if (link.classList.contains("skip-link")) {
+      event.preventDefault();
+      main.focus();
+    } else if (!link.hasAttribute("data-go-to-form") && link.getAttribute("href") === window.location.hash && routes.has(window.location.hash.slice(1))) {
+      event.preventDefault();
+      main.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  });
+}
+
 function initDialogs() {
   const petitionDialog = $("#petition-info");
   const legalDialog = $("#legal-info");
@@ -485,6 +527,7 @@ function initDialogs() {
       closeDialog(event.target);
     }
     if (event.target.closest("[data-go-to-form]")) {
+      event.preventDefault();
       closeDialog(petitionDialog);
       setTimeout(() => $("#petition-form [name=nom]").focus(), 0);
     }
@@ -505,6 +548,7 @@ function initOutboundLinkGuard() {
 }
 
 function init() {
+  initNavigation();
   const petitionForm = $("#petition-form");
   petitionForm.noValidate = true;
   petitionForm.addEventListener("submit", submitPetition);

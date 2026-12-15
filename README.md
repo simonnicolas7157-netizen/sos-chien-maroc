@@ -8,6 +8,10 @@ Le site est servi depuis `index.html` à la racine. `.github/workflows/static.ym
 
 Le domaine personnalisé est `sos-chien-maroc.fr` (déclaré dans `CNAME`). Chez le fournisseur DNS du domaine, configurez l'apex avec les enregistrements A `185.199.108.153`, `185.199.109.153`, `185.199.110.153` et `185.199.111.153`. Configurez `www` comme CNAME vers `simonnicolas7157-netizen.github.io`. Les changements DNS peuvent prendre du temps à se propager. Une fois le site publié et le DNS correctement configuré, activez **Enforce HTTPS** dans **Settings → Pages**.
 
+## Navigation
+
+Les rubriques sont des vues exclusives pilotées par le fragment d'URL : `#accueil`, `#associations` (ou `#association`), `#adoption`, `#actualites`, `#petition` et `#transparence`. Les liens directs et l'historique du navigateur restent utilisables. Sans JavaScript, toutes les rubriques restent accessibles comme sections de la page.
+
 ## Données, associations et photos
 
 Les constantes éditoriales sont au début de `app.js` : `PETITION_ENDPOINT`, `ACTUALITES`, `ASSOCIATIONS` et `CHIENS_ADOPTION`. Aucune fiche ne doit être publiée sans confirmation indépendante du statut, de l'activité, de l'indépendance vis-à-vis de l'État et d'une URL officielle HTTPS. Conserver les sources de vérification et leur date de contrôle avec chaque future fiche ; ne jamais déduire le statut d'une structure à partir d'une publication non officielle seule.

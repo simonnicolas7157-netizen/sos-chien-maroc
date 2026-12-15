@@ -9,8 +9,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://formspree.io; form-action 'self' https://formspree.io mailto:; upgrade-insecure-requests">
   <title>SOS Chien Maroc — Leur voix compte</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261218">
-  <script src="./app.js?v=20261221" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261224">
+  <script src="./app.js?v=20261223" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -22,15 +22,17 @@
       <span class="wordmark__text">CHIEN <span>MAROC</span></span>
     </a>
     <nav class="main-nav" aria-label="Navigation principale">
+      <a href="#accueil">Accueil</a>
       <a href="#associations">Associations</a>
       <a href="#adoption">Adoption</a>
       <a href="#actualites">Actualités</a>
       <a class="nav-alert" href="#petition">Signer la pétition</a>
+      <a href="#transparence">Transparence</a>
     </nav>
   </header>
 
-  <main id="contenu">
-    <section class="hero" id="accueil" aria-labelledby="hero-title">
+  <main id="contenu" tabindex="-1">
+    <section class="hero" id="accueil" data-view="accueil" aria-labelledby="hero-title">
       <div class="hero__content">
         <p class="eyebrow"><span class="status-dot"></span> INFORMER · VÉRIFIER · AGIR</p>
         <h1 id="hero-title">Ils n'ont que notre voix. <em>Donnez-leur votre aide en toute sécurité.</em></h1>
@@ -51,14 +53,14 @@
       <div class="hero__index" aria-hidden="true">01 / MAROC</div>
     </section>
 
-    <section class="ticker" aria-label="Engagements">
+    <section class="ticker" data-view="accueil" aria-label="Engagements">
       <span>Pas de collecte d'argent</span><span aria-hidden="true">/</span>
       <span>Pas de compte privé</span><span aria-hidden="true">/</span>
       <span>Des sources à vérifier</span><span aria-hidden="true">/</span>
       <span>La dignité avant le buzz</span>
     </section>
 
-    <section class="section petition-section" id="petition" aria-labelledby="petition-title">
+    <section class="section petition-section" id="petition" data-view="petition" aria-labelledby="petition-title">
       <div class="section-kicker"><span>01</span> MOBILISATION CITOYENNE</div>
       <div class="petition-grid">
         <div>
@@ -109,7 +111,7 @@
       </div>
     </section>
 
-    <section class="section fraud-section" id="transparence" aria-labelledby="fraud-title">
+    <section class="section fraud-section" id="transparence" data-view="transparence" aria-labelledby="fraud-title">
       <div class="section-kicker"><span>02</span> TRANSPARENCE</div>
       <div class="section-heading">
         <h2 id="fraud-title">Pourquoi ce site existe : <em>stop aux fausses cagnottes</em></h2>
@@ -139,7 +141,7 @@
       </div>
     </section>
 
-    <section class="section directory-section" id="associations" aria-labelledby="associations-title">
+    <section class="section directory-section" id="associations" data-view="associations" aria-labelledby="associations-title">
       <div class="section-kicker"><span>03</span> RÉPERTOIRE INDÉPENDANT</div>
       <div class="section-heading section-heading--row">
         <div>
@@ -175,7 +177,7 @@
       </div>
     </section>
 
-    <section class="section adoption-section" id="adoption" aria-labelledby="adoption-title">
+    <section class="section adoption-section" id="adoption" data-view="adoption" aria-labelledby="adoption-title">
       <div class="section-kicker"><span>04</span> ADOPTION RESPONSABLE</div>
       <div class="section-heading">
         <h2 id="adoption-title">Chiens à adopter <em>au Maroc</em></h2>
@@ -198,7 +200,7 @@
       <p class="empty-state" id="adoption-empty">Aucune fiche d'adoption vérifiée n'est disponible pour l'instant. Consultez directement les sources officielles des associations, une fois leur référencement confirmé.</p>
     </section>
 
-    <section class="section news-section" id="actualites" aria-labelledby="news-title">
+    <section class="section news-section" id="actualites" data-view="actualites" aria-labelledby="news-title">
       <div class="section-kicker"><span>05</span> SUIVI SUR LE TERRAIN</div>
       <div class="section-heading section-heading--row">
         <div>
@@ -210,7 +212,7 @@
       <div class="news-grid" id="news-list"></div>
     </section>
 
-    <section class="closing-banner" aria-labelledby="closing-title">
+    <section class="closing-banner" data-view="accueil" aria-labelledby="closing-title">
       <p class="eyebrow">LA COMPASSION, AVEC DES PREUVES</p>
       <h2 id="closing-title">Partager avec discernement,<br>c'est déjà protéger.</h2>
       <a class="button button--urgent" href="#petition">STOP AU MASSACRE <span aria-hidden="true">↑</span></a>
@@ -239,7 +241,7 @@
     <h2 id="petition-info-title">Une signature, des données personnelles.</h2>
     <p>Le formulaire demande votre nom, prénom, e-mail, date de naissance, signature numérique, ainsi qu'une ville/pays et un message facultatifs. Les données saisies sont transmises de manière sécurisée à l'adresse de réception dédiée à la pétition par un prestataire de formulaire tiers. SOS Chien Maroc ne dispose pas de serveur ni de base de données pour les stocker.</p>
     <p>Ne signez que si vous avez 18 ans ou plus et après avoir lu les informations de transparence. Vous pouvez fermer cette fenêtre sans transmettre vos données.</p>
-    <a class="button button--urgent" href="#petition-form" data-go-to-form>Accéder au formulaire <span aria-hidden="true">↓</span></a>
+    <a class="button button--urgent" href="#petition" data-go-to-form>Accéder au formulaire <span aria-hidden="true">↓</span></a>
   </dialog>
 
   <dialog class="info-dialog" id="legal-info" aria-labelledby="legal-title">
