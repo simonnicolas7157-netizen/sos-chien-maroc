@@ -14,9 +14,15 @@ class NavigationParser(HTMLParser):
         self.stack = []
         self.home_controls = []
         self.route_links = []
+        self.logo_images = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "img" and any(
+            node == "a" and "site-logo" in item.get("class", "").split()
+            for node, item in self.stack
+        ):
+            self.logo_images.append(attrs)
         if tag in {"a", "button"} and any(
             item.get("data-view") == "accueil" for _, item in self.stack
         ):
@@ -46,6 +52,19 @@ class NavigationMarkupTests(unittest.TestCase):
     def test_home_has_no_navigation_controls(self):
         self.assertEqual(self.page.home_controls, [])
 
+    def test_logo_links_to_home_with_a_local_image(self):
+        logo_links = [
+            attrs for attrs, _ in self.page.route_links
+            if "site-logo" in attrs.get("class", "").split()
+        ]
+        self.assertEqual(len(logo_links), 1)
+        self.assertEqual(logo_links[0]["href"], "#accueil")
+        self.assertEqual(len(self.page.logo_images), 1)
+        image = self.page.logo_images[0]
+        self.assertEqual(image.get("src"), "./assets/logo-sos-chien-maroc.jpg")
+        self.assertEqual(image.get("alt"), "SOS Chien Maroc")
+        self.assertTrue((Path(__file__).resolve().parents[1] / image["src"]).is_file())
+
     def test_view_links_are_in_main_menu(self):
         routes = {"#accueil", "#associations", "#adoption", "#actualites", "#petition", "#transparence"}
         menu_routes = [attrs["href"] for attrs, in_menu in self.page.route_links if in_menu]
@@ -53,6 +72,9 @@ class NavigationMarkupTests(unittest.TestCase):
         self.assertEqual(len(menu_routes), len(routes))
         for attrs, in_menu in self.page.route_links:
             if attrs["href"] in routes and not in_menu:
+                if attrs["href"] == "#accueil":
+                    self.assertIn("site-logo", attrs.get("class", "").split())
+                    continue
                 self.assertEqual(attrs["href"], "#petition")
                 self.assertIn("data-go-to-form", attrs)
 
