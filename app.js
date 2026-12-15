@@ -3,7 +3,9 @@
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
 const PETITION_FORM_ID = "a5c195552e53ed65cfc0495fbb77fe49"; // identifiant d'activation du formulaire
 const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_FORM_ID}`;
-const PETITION_TIMEOUT_MS = 30000;
+const PETITION_TIMEOUT_MS = 90000;
+const PETITION_WAIT_NOTICE_MS = 15000;
+const PETITION_SUCCESS_DISPLAY_MS = 3000;
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
@@ -346,11 +348,15 @@ function isValidDateOfBirth(value) {
   return birth.getTime() <= Date.now() && age >= 18;
 }
 
-function setFormMessage(message, isError = false, field = null) {
+let petitionMessageTimer;
+
+function setFormMessage(message, isError = false, field = null, isPending = false) {
+  window.clearTimeout(petitionMessageTimer);
   const status = $("#petition-status");
   const error = $("#petition-error");
   status.textContent = isError ? "" : message;
   status.hidden = isError || !message;
+  status.classList.toggle("form-status--pending", isPending);
   error.textContent = isError ? message : "";
   error.hidden = !isError || !message;
   if (!message) return;
@@ -376,15 +382,14 @@ async function postPetition({ headers, body }, signal) {
   };
 }
 
-// Message affiché sans citer le prestataire ; le texte brut du service reste dans la console pour le diagnostic.
 function refusalMessage(serviceMessage) {
   if (/activat/i.test(serviceMessage)) {
-    return "Le service de transmission n'est pas encore activé pour ce site. Aucune signature n'a été envoyée : l'administrateur doit confirmer l'activation, puis vous pourrez réessayer.";
+    return "Le service indique que le formulaire nécessite une activation. La réception n'est pas confirmée ; contactez-nous avant de réessayer.";
   }
   if (/web server|referer|origin/i.test(serviceMessage)) {
-    return "Le service a refusé la requête car son origine n'a pas pu être vérifiée. Aucune signature n'a été envoyée ; rechargez la page et réessayez.";
+    return "Le service indique un problème de vérification de l'origine. La réception n'est pas confirmée ; contactez-nous avant de réessayer.";
   }
-  return "Le service de transmission a refusé la signature. Aucune signature n'a été envoyée ; vérifiez vos informations puis réessayez, ou contactez-nous par e-mail si le problème persiste.";
+  return "Le service a signalé un refus. La réception n'est pas confirmée ; contactez-nous avant de réessayer pour éviter un doublon.";
 }
 
 async function submitPetition(event) {
@@ -436,9 +441,13 @@ async function submitPetition(event) {
   submitButton.disabled = true;
   submitButton.textContent = "Envoi en cours…";
   let timeoutId;
+  let noticeId;
   try {
     const controller = new AbortController();
     timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
+    noticeId = window.setTimeout(() => {
+      setFormMessage("La réponse prend plus de temps que prévu. Veuillez patienter sans renvoyer votre signature.", false, null, true);
+    }, PETITION_WAIT_NOTICE_MS);
     const fields = {
       _subject: "Signature de la pétition STOP AU MASSACRE",
       _template: "table",
@@ -449,18 +458,12 @@ async function submitPetition(event) {
       engagement: "Oui",
       date_heure_signature: new Date().toISOString()
     };
-    let outcome = await postPetition({ headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...fields, _honey: "" }) }, controller.signal);
-    // Un refus explicite signifie qu'aucun e-mail n'est parti : on retente une fois en FormData sans risque de doublon.
-    if (outcome.refused) {
-      const formData = new FormData();
-      Object.entries({ ...fields, _honey: "" }).forEach(([key, value]) => formData.append(key, value));
-      outcome = await postPetition({ headers: {}, body: formData }, controller.signal);
-    }
+    const outcome = await postPetition({ headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...fields, _honey: "" }) }, controller.signal);
     if (outcome.accepted) {
       form.reset();
-      setFormMessage("Merci. Votre signature a été acceptée par le service de transmission.");
+      setFormMessage("Votre signature a été acceptée pour transmission. Merci pour votre engagement.");
+      petitionMessageTimer = window.setTimeout(() => setFormMessage(""), PETITION_SUCCESS_DISPLAY_MS);
     } else if (outcome.refused) {
-      console.warn("Signature refusée par le service :", outcome.serviceMessage);
       setFormMessage(refusalMessage(outcome.serviceMessage), true);
     } else {
       throw new Error("Réponse de transmission non reconnue");
@@ -469,9 +472,10 @@ async function submitPetition(event) {
     const reason = error?.name === "AbortError"
       ? "Le délai de réponse est dépassé."
       : "La réponse du service est indisponible ou illisible.";
-    setFormMessage(`${reason} Votre signature a peut-être déjà été transmise : attendez avant de réessayer pour éviter un doublon.`, true);
+    setFormMessage(`${reason} Votre signature a peut-être déjà été transmise : contactez-nous avant de réessayer pour éviter un doublon.`, false, null, true);
   } finally {
     window.clearTimeout(timeoutId);
+    window.clearTimeout(noticeId);
     petitionInFlight = false;
     submitButton.disabled = false;
     submitButton.textContent = "Signer et transmettre →";
