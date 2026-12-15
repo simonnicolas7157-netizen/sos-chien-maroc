@@ -2,9 +2,8 @@
 
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
 const PETITION_FORM_ID = "a5c195552e53ed65cfc0495fbb77fe49"; // identifiant d'activation du formulaire
-const PETITION_FORM_ACTION = `https://formsubmit.co/${PETITION_FORM_ID}`;
-const PETITION_SUCCESS_PARAM = "signature";
-const PETITION_TIMEOUT_MS = 20000;
+const PETITION_ENDPOINT = `https://formsubmit.co/ajax/${PETITION_FORM_ID}`;
+const PETITION_TIMEOUT_MS = 30000;
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
@@ -360,8 +359,9 @@ function setFormMessage(message, isError = false, field = null) {
   box.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-function submitPetition(event) {
+async function submitPetition(event) {
   event.preventDefault();
+  if (petitionInFlight) return;
   const form = event.currentTarget;
   const submitButton = $('button[type="submit"]', form);
   const values = Object.fromEntries(new FormData(form).entries());
@@ -404,45 +404,50 @@ function submitPetition(event) {
     return;
   }
 
-  if (petitionInFlight) return;
   petitionInFlight = true;
   submitButton.disabled = true;
   submitButton.textContent = "Envoi en cours…";
-  setFormMessage("Envoi de votre signature en cours…");
-
-  // Soumission native : plus fiable qu'un fetch (pas de blocage CORS/réseau) ; le prestataire redirige vers _next.
-  const set = (name, value) => { form.elements.namedItem(name).value = value; };
-  set("nom", nom);
-  set("prenom", prenom);
-  set("email", email);
-  set("signature", signature);
-  set("ville_pays", villePays);
-  set("message", message);
-  set("_replyto", email);
-  set("date_heure_signature", new Date().toISOString());
-  set("_next", `${location.origin}${location.pathname}?${PETITION_SUCCESS_PARAM}=1#petition`);
-  form.action = PETITION_FORM_ACTION;
-  form.method = "POST";
-  form.submit();
-
-  // Si la page est toujours affichée après le délai, l'envoi n'a pas abouti : réactiver le bouton.
-  window.setTimeout(resetPetitionButton, PETITION_TIMEOUT_MS);
-}
-
-function resetPetitionButton() {
-  if (!petitionInFlight) return;
-  petitionInFlight = false;
-  const button = $('#petition-form button[type="submit"]');
-  button.disabled = false;
-  button.textContent = "Signer et transmettre →";
-  setFormMessage("L'envoi n'a pas pu être confirmé. Vérifiez votre connexion, puis réessayez.", true);
-}
-
-function showPetitionResult() {
-  const params = new URLSearchParams(location.search);
-  if (params.get(PETITION_SUCCESS_PARAM) !== "1") return;
-  history.replaceState(null, "", `${location.pathname}#petition`);
-  setFormMessage("Merci. Votre signature a bien été transmise pour cette pétition.");
+  let timeoutId;
+  try {
+    const controller = new AbortController();
+    timeoutId = window.setTimeout(() => controller.abort(), PETITION_TIMEOUT_MS);
+    const response = await fetch(PETITION_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        _subject: "Signature de la pétition STOP AU MASSACRE",
+        _template: "table",
+        _honey: "",
+        _replyto: email,
+        nom, prenom, email,
+        date_naissance: values.date_naissance,
+        signature, ville_pays: villePays, message,
+        engagement: "Oui",
+        date_heure_signature: new Date().toISOString()
+      }),
+      credentials: "omit",
+      signal: controller.signal
+    });
+    const result = await response.json();
+    if (response.ok && (result?.success === true || result?.success === "true")) {
+      form.reset();
+      setFormMessage("Merci. Votre signature a été acceptée par le service de transmission.");
+    } else if (result?.success === false || result?.success === "false") {
+      setFormMessage("Le service a refusé la signature. Veuillez réessayer plus tard.", true);
+    } else {
+      throw new Error("Réponse de transmission non reconnue");
+    }
+  } catch (error) {
+    const reason = error?.name === "AbortError"
+      ? "Le délai de réponse est dépassé."
+      : "La réponse du service est indisponible ou illisible.";
+    setFormMessage(`${reason} Votre signature a peut-être déjà été transmise : attendez avant de réessayer pour éviter un doublon.`, true);
+  } finally {
+    window.clearTimeout(timeoutId);
+    petitionInFlight = false;
+    submitButton.disabled = false;
+    submitButton.textContent = "Signer et transmettre →";
+  }
 }
 
 function showDialog(dialog) {
@@ -488,6 +493,9 @@ function initOutboundLinkGuard() {
 }
 
 function init() {
+  const petitionForm = $("#petition-form");
+  petitionForm.noValidate = true;
+  petitionForm.addEventListener("submit", submitPetition);
   $("#current-year").textContent = String(new Date().getFullYear());
   renderNews();
   renderAssociations();
@@ -497,14 +505,6 @@ function init() {
   $("#association-search").addEventListener("input", renderAssociations);
   $("#adoption-city").addEventListener("change", renderAdoptions);
   $("#adoption-profile").addEventListener("change", renderAdoptions);
-  const petitionForm = $("#petition-form");
-  petitionForm.noValidate = true;
-  $("#petition-email").addEventListener("input", (event) => {
-    petitionForm.elements.namedItem("_replyto").value = normalizeField(event.currentTarget.value);
-  });
-  petitionForm.addEventListener("submit", submitPetition);
-  window.addEventListener("pageshow", (event) => { if (event.persisted) resetPetitionButton(); });
-  showPetitionResult();
   initDialogs();
   initOutboundLinkGuard();
 }
