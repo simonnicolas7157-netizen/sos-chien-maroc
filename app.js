@@ -399,7 +399,7 @@ async function submitPetition(event) {
   const nom = normalizeField(String(values.nom || ""));
   const prenom = normalizeField(String(values.prenom || ""));
   const email = normalizeField(String(values.email || ""));
-  const signature = normalizeField(String(values.signature || ""));
+  const signature = normalizeField(String(values.signature || "").replace(/\s+/g, " "));
   if (!validPersonName(nom) || !validPersonName(prenom)) {
     setFormMessage("Veuillez saisir un nom et un prénom valides (lettres, espaces, apostrophes, points ou traits d'union).", true, form.elements.namedItem(validPersonName(nom) ? "prenom" : "nom"));
     return;
@@ -412,8 +412,9 @@ async function submitPetition(event) {
     setFormMessage("La date de naissance doit être une date réelle et correspondre à une personne majeure (18 ans ou plus).", true, form.elements.namedItem("date_naissance"));
     return;
   }
-  if (signature.toLocaleLowerCase("fr") !== `${prenom} ${nom}`.toLocaleLowerCase("fr")) {
-    setFormMessage("La signature doit correspondre exactement à votre prénom suivi de votre nom.", true, form.elements.namedItem("signature"));
+  const normalizeSignature = (value) => value.normalize("NFC").toLocaleLowerCase("fr");
+  if (![`${prenom} ${nom}`, `${nom} ${prenom}`].some((identity) => normalizeSignature(identity) === normalizeSignature(signature))) {
+    setFormMessage("Veuillez saisir votre prénom et votre nom dans la signature, dans l'ordre de votre choix.", true, form.elements.namedItem("signature"));
     return;
   }
   const villePays = normalizeField(String(values.ville_pays || "")).replace(/[<>]/g, "");
