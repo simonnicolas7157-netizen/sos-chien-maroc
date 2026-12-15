@@ -141,5 +141,6 @@ test("petition markup has no personal-data form or external counter endpoint", (
   const html = readFileSync(join(__dirname, "..", "index.html"), "utf8");
   assert.doesNotMatch(html, /id="petition-form"|petition-nom|petition-prenom|petition-email|petition-date-naissance/);
   assert.doesNotMatch(html, /abacus\.jasoncameron\.dev/);
-  assert.match(html, /connect-src 'self' https:\/\/formspree\.io/);
+  assert.match(html, /connect-src 'self'; form-action 'self' mailto:/);
+  assert.doesNotMatch(html, /formspree\.io/);
 });
