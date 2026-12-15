@@ -18,7 +18,29 @@ Pour référencer une association, renseignez son nom officiel, sa ville, les ac
 
 ## Pétition et données personnelles
 
-Le formulaire envoie les informations saisies à Formspree par POST, sans nouvelle tentative automatique. Le site affiche une confirmation pendant trois secondes après une réponse HTTP positive ; l'acceptation par le service ne garantit pas la livraison en boîte mail. Après 25 secondes sans réponse, ou en cas d'erreur réseau, le résultat est inconnu : la signature a pu être transmise et une nouvelle tentative peut créer un doublon. Le site ne conserve pas les signatures. Vérifiez que le formulaire Formspree est activé et que sa destination est configurée, puis faites un test réel de bout en bout avec le consentement du signataire, notamment sur mobile. Consultez les conditions du prestataire, définissez la conservation et la suppression des données et vérifiez les obligations applicables. La date de naissance est une donnée personnelle ; ne la demandez que si elle est réellement nécessaire. Le formulaire est limité aux personnes majeures, sans vérification d'identité. En cas de résultat incertain, le formulaire reste rempli.
+Le formulaire envoie les informations saisies au service de formulaire configuré par POST, sans nouvelle tentative automatique. Le site affiche une confirmation pendant trois secondes après une réponse HTTP positive ; l'acceptation par le service ne garantit pas la livraison en boîte mail. Après 25 secondes sans réponse, ou en cas d'erreur réseau, le résultat est inconnu : la signature a pu être transmise et une nouvelle tentative peut créer un doublon. Le site ne conserve pas les signatures. Vérifiez que le formulaire et sa destination sont configurés, puis faites un test réel de bout en bout avec le consentement du signataire, notamment sur mobile. Consultez les conditions du prestataire, définissez la conservation et la suppression des données et vérifiez les obligations applicables. La date de naissance est une donnée personnelle ; ne la demandez que si elle est réellement nécessaire. Le formulaire est limité aux personnes majeures, sans vérification d'identité. En cas de résultat incertain, le formulaire reste rempli.
+
+Le formulaire inclut un champ honeypot masqué contre les soumissions automatisées. Le texte de transparence précise que le recueil est citoyen et informatif, non une pétition institutionnelle ni une signature électronique certifiée.
+
+## Traitement local des exports de signatures
+
+`tools/process_petition_export.py` utilise uniquement la bibliothèque standard de Python. Il lit un export CSV local, classe séparément les tests manifestes, anomalies et doublons potentiels (e-mail normalisé ou combinaison signature + date de naissance + localisation normalisées), et conserve la première occurrence. Il produit une archive CSV nettoyée, un CSV de géographie agrégée avec seuil de confidentialité par défaut de 3, et un rapport JSON de totaux et motifs sans valeurs de champs.
+
+Exemple, avec un nouveau dossier protégé **hors du dépôt** (le chemin de sortie ne doit pas déjà exister) :
+
+```sh
+python3 tools/process_petition_export.py /chemin/prive/export.csv --out-dir /chemin/prive/traitement
+```
+
+Le script ne téléverse aucune donnée, n'affiche aucun contenu de ligne, exige un nouveau dossier de sortie, le crée en mode privé et limite les permissions des fichiers à l'utilisateur courant. Il échappe les cellules pouvant être interprétées comme formules par un tableur. Protégez aussi l'export source et le dossier par les contrôles d'accès et règles de conservation applicables. Vérifiez le rapport et les exclusions avant d'utiliser les chiffres. Les catégories tests/anomalies peuvent se chevaucher; ne les additionnez pas. La sortie géographique est agrégée, pas une anonymisation garantie contre toute ré-identification : ne diffusez pas les groupes sous le seuil ni d'autres combinaisons rares. Les valeurs ressemblant à des adresses sont masquées. Les messages libres et coordonnées ne sont jamais exportés dans la synthèse. Ne citez un message qu'après contrôle manuel et consentement explicite à sa diffusion.
+
+Lancer les tests du script :
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+La trame de synthèse et de courrier, avec espaces réservés plutôt que chiffres inventés, se trouve dans [`docs/dossier-interpellation-modele.md`](docs/dossier-interpellation-modele.md). Vérifiez la compétence et les coordonnées officielles du destinataire; la trame ne constitue pas un avis juridique.
 
 ## Sécurité
 
