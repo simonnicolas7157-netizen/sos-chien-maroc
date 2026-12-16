@@ -10,142 +10,166 @@ const vm = require("node:vm");
 const source = readFileSync(join(__dirname, "..", "app.js"), "utf8")
   .replace(/\ninit\(\);\s*$/, "\n");
 
-function setup({ stored, storageBlocked = false } = {}) {
+function setup({ stored, legacyStored, storageBlocked = false, fetchImpl } = {}) {
   const listeners = {};
   const elements = {};
   const requests = [];
   for (const selector of ["#support-button", "#support-count", "#support-status"]) {
     elements[selector] = {
-      textContent: "",
-      disabled: false,
-      attributes: {},
-      events: {},
-      addEventListener(name, callback) { this.events[name] = callback; },
+      textContent: "", disabled: false, attributes: {},
+      addEventListener() {},
       setAttribute(name, value) { this.attributes[name] = value; },
       removeAttribute(name) { delete this.attributes[name]; }
     };
   }
-  const values = new Map(stored ? [["sos_chien_maroc_support_v1", JSON.stringify(stored)]] : []);
-  const localStorage = storageBlocked ? {
-    getItem() { throw new Error("storage blocked"); },
-    setItem() { throw new Error("storage blocked"); }
-  } : {
-    getItem(key) { return values.get(key) || null; },
-    setItem(key, value) { values.set(key, value); }
+  const values = new Map(stored ? [["sos_chien_maroc_support_v2", JSON.stringify(stored)]] : []);
+  if (legacyStored) values.set("sos_chien_maroc_support_v1", JSON.stringify(legacyStored));
+  const localStorage = {
+    getItem(key) {
+      if (storageBlocked) throw new Error("storage blocked");
+      return values.get(key) || null;
+    },
+    setItem(key, value) {
+      if (storageBlocked) throw new Error("storage blocked");
+      values.set(key, value);
+    }
   };
-  const document = {
-    hidden: false,
-    querySelector(selector) { return elements[selector]; },
-    addEventListener(name, callback) { listeners[`document:${name}`] = callback; }
-  };
+  const document = { querySelector(selector) { return elements[selector]; } };
   const window = {
-    crypto: webcrypto,
-    localStorage,
-    addEventListener(name, callback) { listeners[name] = callback; },
-    setTimeout,
-    clearTimeout,
-    setInterval() { return 1; }
+    crypto: webcrypto, localStorage, setTimeout, clearTimeout,
+    addEventListener(name, callback) { listeners[name] = callback; }
   };
   const context = vm.createContext({
-    document,
-    window,
-    navigator: { locks: { request: async (_name, _options, callback) => callback() } },
-    fetch(...args) {
-      requests.push(args);
-      throw new Error("The local support widget must not make network requests.");
+    document, window, navigator: { locks: { request: async (_name, _options, callback) => callback() } },
+    fetch: async (url, options) => {
+      requests.push({ url, options });
+      return fetchImpl ? fetchImpl(url, options) : { ok: true, json: async () => ({ total: options.method === "GET" ? 41 : 42 }) };
     },
-    AbortController,
-    URL,
-    Intl,
-    Date,
-    Uint8Array
+    AbortController, URL, Intl, Date, Uint8Array
   });
   vm.runInContext(source, context);
   return { context, elements, listeners, requests, values };
 }
 
-test("initializes a local count and persists a random support record without network requests", async () => {
+test("reads and increments the shared total while retaining the local lock", async () => {
   const { context, elements, requests, values } = setup();
   await context.initSupportWidget();
-  assert.equal(elements["#support-count"].textContent, "0");
+  assert.equal(elements["#support-count"].textContent, "41");
   await context.handleSupportClick();
-
-  assert.equal(elements["#support-count"].textContent, "1");
-  const record = JSON.parse(values.get("sos_chien_maroc_support_v1"));
+  assert.equal(elements["#support-count"].textContent, "42");
+  const record = JSON.parse(values.get("sos_chien_maroc_support_v2"));
   assert.equal(record.supported, true);
+  assert.equal(record.counterStatus, "confirmed");
   assert.match(record.token, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
-  assert.ok(Number.isSafeInteger(record.timestamp));
-  assert.equal(elements["#support-button"].textContent, "Soutien enregistré ✓");
   assert.equal(elements["#support-button"].disabled, true);
   assert.equal(elements["#support-button"].attributes["aria-pressed"], "true");
-  assert.match(elements["#support-status"].textContent, /Merci pour votre soutien/);
-  assert.equal(requests.length, 0);
+  assert.deepEqual(requests.map(({ options }) => options.method), ["GET", "POST"]);
+  for (const { url, options } of requests) {
+    assert.equal(url, "https://compteur-sos.soschienmaroc.workers.dev");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.referrerPolicy, "no-referrer");
+    assert.equal(options.body, undefined);
+  }
 });
 
-test("an existing record locks immediately and displays the local count", async () => {
+test("previous local-only supporters can explicitly support the new global counter", async () => {
+  const { context, elements, requests, values } = setup({ legacyStored: { supported: true, token: "old", timestamp: 1 } });
+  await context.initSupportWidget();
+  assert.equal(elements["#support-button"].disabled, false);
+  await context.handleSupportClick();
+  assert.equal(elements["#support-count"].textContent, "42");
+  assert.equal(elements["#support-button"].disabled, true);
+  assert.equal(JSON.parse(values.get("sos_chien_maroc_support_v2")).counterStatus, "confirmed");
+  assert.deepEqual(requests.map(({ options }) => options.method), ["GET", "POST"]);
+});
+
+test("rapid repeat clicks produce a single POST", async () => {
+  let resolvePost;
   const { context, elements, requests } = setup({
-    stored: { supported: true, token: "local", timestamp: Date.now() }
+    fetchImpl: (_url, options) => options.method === "GET"
+      ? { ok: true, json: async () => ({ total: 3 }) }
+      : new Promise((resolve) => { resolvePost = resolve; })
   });
   await context.initSupportWidget();
-  assert.equal(elements["#support-button"].disabled, true);
-  assert.equal(elements["#support-count"].textContent, "1");
+  const first = context.handleSupportClick();
+  await Promise.resolve();
   await context.handleSupportClick();
-  assert.equal(requests.length, 0);
+  assert.equal(requests.filter(({ options }) => options.method === "POST").length, 1);
+  resolvePost({ ok: true, json: async () => ({ total: 4 }) });
+  await first;
+  assert.equal(elements["#support-count"].textContent, "4");
 });
 
-test("blocks rapid repeat clicks without issuing requests", async () => {
-  const { context, elements, requests } = setup();
-  await context.initSupportWidget();
-  const attempts = [context.handleSupportClick(), context.handleSupportClick()];
-  await Promise.all(attempts);
-  assert.equal(elements["#support-count"].textContent, "1");
-  await context.handleSupportClick();
-  assert.equal(requests.length, 0);
-});
-
-test("storage events synchronize the lock across tabs", async () => {
+test("storage events synchronize the lock without replacing the global count with one", async () => {
   const { context, elements, listeners } = setup();
   await context.initSupportWidget();
-  listeners.storage({
-    key: "sos_chien_maroc_support_v1",
-    newValue: JSON.stringify({ supported: true, token: "other-tab", timestamp: Date.now() })
-  });
+  listeners.storage({ key: "sos_chien_maroc_support_v2", newValue: JSON.stringify({ supported: true, counterStatus: "pending" }) });
   assert.equal(elements["#support-button"].disabled, true);
-  assert.equal(elements["#support-button"].attributes["aria-pressed"], "true");
-  assert.match(elements["#support-status"].textContent, /déjà été pris en compte/);
+  assert.match(elements["#support-status"].textContent, /ne peut pas être confirmé/);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(elements["#support-count"].textContent, "41");
 });
 
-test("works with memory-only locking and clearly reports session-only persistence", async () => {
+test("a failed counter read leaves the button available for retry", async () => {
+  const { context, elements, values, requests } = setup({ fetchImpl: async () => { throw new Error("network"); } });
+  await context.initSupportWidget();
+  assert.equal(elements["#support-count"].textContent, "Indisponible");
+  await context.handleSupportClick();
+  assert.equal(elements["#support-button"].disabled, false);
+  assert.match(elements["#support-status"].textContent, /Veuillez réessayer/);
+  assert.equal(values.size, 0);
+  assert.equal(requests.filter(({ options }) => options.method === "POST").length, 0);
+});
+
+test("an uncertain POST remains locked and does not claim successful counting", async () => {
+  const { context, elements, values } = setup({
+    fetchImpl: async (_url, options) => {
+      if (options.method === "POST") throw new Error("network");
+      return { ok: true, json: async () => ({ total: 3 }) };
+    }
+  });
+  await context.initSupportWidget();
+  await context.handleSupportClick();
+  assert.equal(elements["#support-button"].disabled, true);
+  assert.match(elements["#support-status"].textContent, /ne peut pas être confirmé/);
+  const record = JSON.parse(values.get("sos_chien_maroc_support_v2"));
+  assert.equal(record.counterStatus, "pending");
+  const reload = setup({ stored: record });
+  await reload.context.initSupportWidget();
+  assert.match(reload.elements["#support-status"].textContent, /ne peut pas être confirmé/);
+});
+
+test("blocked storage keeps a session-only lock", async () => {
   const { context, elements, requests } = setup({ storageBlocked: true });
   await context.initSupportWidget();
   await context.handleSupportClick();
-  assert.equal(elements["#support-button"].disabled, true);
-  assert.equal(elements["#support-button"].textContent, "Soutien enregistré ✓");
-  assert.equal(elements["#support-count"].textContent, "1");
-  assert.match(elements["#support-status"].textContent, /prise en compte pour cette visite/);
-  assert.equal(requests.length, 0);
-});
-
-test("reports a retryable failure if the browser lock cannot be acquired", async () => {
-  const { context, elements, values } = setup();
-  await context.initSupportWidget();
-  context.navigator.locks.request = async () => { throw new Error("lock unavailable"); };
   await context.handleSupportClick();
-  assert.equal(elements["#support-button"].disabled, false);
-  assert.equal(elements["#support-button"].textContent, "Soutenir la cause");
-  assert.match(elements["#support-status"].textContent, /Veuillez réessayer/);
-  assert.equal(values.size, 0);
+  assert.equal(elements["#support-button"].disabled, true);
+  assert.match(elements["#support-status"].textContent, /pour cette visite/);
+  assert.equal(requests.filter(({ options }) => options.method === "POST").length, 1);
 });
 
-test("petition markup has no personal-data form or external counter endpoint", () => {
+test("a slow initial GET cannot overwrite a completed POST", async () => {
+  let resolveGet;
+  let getCount = 0;
+  const { context, elements } = setup({
+    fetchImpl: (_url, options) => {
+      if (options.method === "POST") return { ok: true, json: async () => ({ total: 11 }) };
+      getCount += 1;
+      return getCount === 1
+        ? new Promise((resolve) => { resolveGet = resolve; })
+        : { ok: true, json: async () => ({ total: 10 }) };
+    }
+  });
+  const initial = context.initSupportWidget();
+  await context.handleSupportClick();
+  resolveGet({ ok: true, json: async () => ({ total: 10 }) });
+  await initial;
+  assert.equal(elements["#support-count"].textContent, "11");
+});
+
+test("petition markup permits only the chosen counter endpoint", () => {
   const html = readFileSync(join(__dirname, "..", "index.html"), "utf8");
-  const widget = html.match(/<div class="support-widget"[\s\S]*?<\/div>/)?.[0] || "";
-  assert.doesNotMatch(html, /id="petition-form"|petition-nom|petition-prenom|petition-email|petition-date-naissance/);
-  assert.match(widget, /Votre soutien compte/);
-  assert.match(widget, /Soutenir la cause/);
-  assert.match(widget, /Une participation par appareil/);
-  assert.doesNotMatch(widget, /dans ce navigateur|en local|jeton aléatoire|heure du soutien|stockage|e-mail n'est demandé/);
-  assert.doesNotMatch(html, /abacus\.jasoncameron\.dev/);
-  assert.match(html, /connect-src 'self'; form-action 'self' mailto:/);
-  assert.doesNotMatch(html, /formspree\.io/);
+  assert.doesNotMatch(html, /id="petition-form"|petition-nom|petition-email|formspree\.io/);
+  assert.match(html, /connect-src 'self' https:\/\/compteur-sos\.soschienmaroc\.workers\.dev;/);
 });

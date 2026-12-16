@@ -1,0 +1,8 @@
+name = "compteur-sos"
+main = "worker.js"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "COMPTEUR"
+id = "d6dec74284fb48dab2a5d67e3d2149ac"

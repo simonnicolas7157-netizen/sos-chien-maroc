@@ -1,7 +1,8 @@
 "use strict";
 
 // Données éditoriales modifiables. Publier une association ou une adoption seulement après vérification indépendante.
-const SUPPORT_STORAGE_KEY = "sos_chien_maroc_support_v1";
+const SUPPORT_STORAGE_KEY = "sos_chien_maroc_support_v2";
+const SUPPORT_COUNTER_URL = "https://compteur-sos.soschienmaroc.workers.dev";
 
 // Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
@@ -110,6 +111,8 @@ const ASSOCIATIONS = [
 
 let isSupportSubmitting = false;
 let supportLocked = false;
+let supportCounterRevision = 0;
+let supportCounterAvailable = false;
 const $ = (selector, root = document) => root.querySelector(selector);
 const make = (tag, className, text) => {
   const element = document.createElement(tag);
@@ -342,10 +345,16 @@ function readStoredSupport() {
   try {
     const stored = window.localStorage.getItem(SUPPORT_STORAGE_KEY);
     const record = stored ? JSON.parse(stored) : null;
-    return record?.supported === true;
+    return record?.supported === true ? record : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function storedSupportMessage(record) {
+  if (record.counterStatus === "pending") return "Votre soutien ne peut pas être confirmé pour le moment.";
+  if (record.counterStatus === "confirmed") return "Votre soutien a déjà été pris en compte. Merci pour votre engagement.";
+  return "Votre soutien ne peut pas être confirmé pour le moment.";
 }
 
 function createSupportToken() {
@@ -375,35 +384,98 @@ function setSupportCounter(value) {
   $("#support-count").textContent = new Intl.NumberFormat("fr-FR").format(value);
 }
 
+async function requestSupportCounter(method) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(SUPPORT_COUNTER_URL, {
+      method,
+      credentials: "omit",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error("Counter request failed");
+    const result = await response.json();
+    if (!Number.isSafeInteger(result.total) || result.total < 0) throw new Error("Invalid counter value");
+    return result.total;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+async function refreshSupportCounter() {
+  const revision = supportCounterRevision;
+  try {
+    const total = await requestSupportCounter("GET");
+    if (revision === supportCounterRevision) {
+      setSupportCounter(total);
+      supportCounterAvailable = true;
+    }
+  } catch {
+    if (revision === supportCounterRevision) {
+      supportCounterAvailable = false;
+      $("#support-count").textContent = "Indisponible";
+    }
+  }
+}
+
 function persistLocalSupport() {
   supportLocked = true;
   const button = $("#support-button");
   button.disabled = true;
   button.setAttribute("aria-pressed", "true");
   try {
-    window.localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify({
+    const record = {
       supported: true,
       token: createSupportToken(),
-      timestamp: Date.now()
-    }));
-    return true;
+      timestamp: Date.now(),
+      counterStatus: "pending"
+    };
+    window.localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(record));
+    return record;
   } catch {
-    return false;
+    return null;
   }
 }
 
 async function registerSupport() {
-  if (readStoredSupport()) {
-    setSupportCounter(1);
-    setSupportLocked("Votre soutien a déjà été pris en compte. Merci pour votre engagement.");
+  const existing = readStoredSupport();
+  if (existing) {
+    setSupportLocked(storedSupportMessage(existing));
     return;
   }
 
-  setSupportCounter(1);
+  if (!supportCounterAvailable) {
+    await refreshSupportCounter();
+    if (!supportCounterAvailable) {
+      $("#support-status").textContent = "Le compteur est indisponible. Veuillez réessayer.";
+      return;
+    }
+  }
+
+  supportCounterRevision += 1;
   const stored = persistLocalSupport();
-  $("#support-status").textContent = stored
-    ? "Merci pour votre soutien. Votre participation a bien été prise en compte."
-    : "Merci pour votre soutien. Votre participation est prise en compte pour cette visite.";
+  $("#support-status").textContent = "Enregistrement de votre soutien…";
+  try {
+    const total = await requestSupportCounter("POST");
+    setSupportCounter(total);
+    if (stored) {
+      try {
+        window.localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify({ ...stored, counterStatus: "confirmed" }));
+      } catch {
+        $("#support-status").textContent = "Merci pour votre soutien. La confirmation ne peut pas être conservée pour une prochaine visite.";
+        return;
+      }
+    }
+    $("#support-status").textContent = stored
+      ? "Merci pour votre soutien. Votre participation a bien été prise en compte."
+      : "Merci pour votre soutien. Votre participation a bien été prise en compte pour cette visite.";
+  } catch {
+    supportCounterAvailable = false;
+    $("#support-count").textContent = "Indisponible";
+    $("#support-status").textContent = "Votre soutien ne peut pas être confirmé pour le moment.";
+  }
 }
 
 async function handleSupportClick() {
@@ -441,9 +513,10 @@ function initSupportWidget() {
   window.addEventListener("storage", (event) => {
     if (event.key !== SUPPORT_STORAGE_KEY || !event.newValue) return;
     try {
-      if (JSON.parse(event.newValue)?.supported === true) {
-        setSupportCounter(1);
-        setSupportLocked("Votre soutien a déjà été pris en compte. Merci pour votre engagement.");
+      const record = JSON.parse(event.newValue);
+      if (record?.supported === true) {
+        setSupportLocked(storedSupportMessage(record));
+        refreshSupportCounter();
       }
     } catch {
       return;
@@ -451,8 +524,8 @@ function initSupportWidget() {
   });
 
   const alreadySupported = readStoredSupport();
-  setSupportCounter(alreadySupported ? 1 : 0);
-  if (alreadySupported) setSupportLocked("Votre soutien a déjà été pris en compte. Merci pour votre engagement.");
+  if (alreadySupported) setSupportLocked(storedSupportMessage(alreadySupported));
+  return refreshSupportCounter();
 }
 
 function showDialog(dialog) {

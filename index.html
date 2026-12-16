@@ -7,7 +7,7 @@
   <meta name="description" content="SOS Chien Maroc : découvrez les associations vérifiées au Maroc, l’adoption responsable de chiens et la pétition pour leur protection et leur bien-être.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self' mailto:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://compteur-sos.soschienmaroc.workers.dev; form-action 'self' mailto:; upgrade-insecure-requests">
   <title>SOS Chien Maroc — Associations vérifiées et adoption responsable au Maroc</title>
   <link rel="canonical" href="https://sos-chien-maroc.fr/">
   <link rel="alternate" hreflang="fr" href="https://sos-chien-maroc.fr/">
@@ -47,7 +47,7 @@
   </script>
   <script src="./navigation-bootstrap.js?v=20261228"></script>
   <link rel="stylesheet" href="./styles.css?v=20270104">
-  <script src="./app.js?v=20270105" defer></script>
+  <script src="./app.js?v=20270106" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -99,7 +99,7 @@
           <p class="support-widget__count" id="support-count" aria-live="polite">Chargement…</p>
           <button class="support-widget__button" id="support-button" type="button" aria-pressed="false">Soutenir la cause</button>
           <p class="support-widget__status" id="support-status" role="status" aria-live="polite"></p>
-          <p class="support-widget__notice">Une participation par appareil contribue à préserver la fiabilité du décompte. Cette initiative citoyenne indépendante sensibilise à la protection des chiens au Maroc.</p>
+          <p class="support-widget__notice">Décompte indicatif des soutiens à une initiative citoyenne indépendante de sensibilisation à la protection des chiens au Maroc.</p>
         </div>
       </div>
     </section>
@@ -227,7 +227,7 @@
     <p class="eyebrow">SOUTIEN CITOYEN</p>
     <h2 id="petition-info-title">Un soutien pour faire entendre la cause.</h2>
     <p>En exprimant votre soutien, vous rejoignez une démarche citoyenne indépendante qui sensibilise à la protection des chiens au Maroc.</p>
-    <p>Une participation par appareil contribue à préserver la fiabilité du décompte. Merci de prendre part à cette mobilisation.</p>
+    <p>Le décompte est indicatif. Merci de prendre part à cette mobilisation.</p>
   </dialog>
 
   <dialog class="info-dialog" id="legal-info" aria-labelledby="legal-title">
@@ -239,8 +239,9 @@
       <p>SOS Chien Maroc est un annuaire indépendant et une plateforme de sensibilisation et de pétition. Il ne représente ni une autorité, ni les associations mentionnées sur leurs propres sites.</p>
       <h3>Aucune transaction financière</h3>
       <p>Aucune somme n'est collectée sur sos-chien-maroc.fr. N'envoyez pas d'argent à un compte personnel au nom de ce site.</p>
-      <h3>Soutien citoyen local</h3>
-      <p>Aucun nom, e-mail, date de naissance ou message n'est demandé ni transmis. Un jeton aléatoire et l'heure du soutien sont conservés dans le stockage local du navigateur, si celui-ci est disponible, pour limiter les doublons. Aucun service tiers n'est contacté et le nombre affiché est local, pas un total global. Ce stockage peut être supprimé par l'utilisateur dans les réglages de son navigateur.</p>
+      <h3>Soutien citoyen</h3>
+      <p>Aucun nom, e-mail, date de naissance ou message n'est demandé ni transmis. Un jeton aléatoire et l'heure du soutien sont conservés dans le stockage local du navigateur, si celui-ci est disponible, pour limiter les doublons ; ils ne sont pas transmis au compteur. Ce stockage peut être supprimé par l'utilisateur dans les réglages de son navigateur.</p>
+      <p>Le compteur indicatif est fourni par Cloudflare Workers et Workers KV. Les requêtes de lecture et d'incrément peuvent transmettre l'adresse IP et des données techniques à Cloudflare. Le décompte peut être approximatif et n'est pas une pétition vérifiée.</p>
       <p>Si le stockage local est indisponible, le soutien reste verrouillé jusqu'à la fermeture ou l'actualisation de cette page, mais ne peut pas être conservé durablement.</p>
       <h3>Liens et référencements</h3>
       <p>Les liens externes sont fournis à titre informatif. Malgré les vérifications préalables, SOS Chien Maroc ne contrôle pas leur disponibilité ni leur contenu futur. Les associations peuvent demander une rectification ou un retrait via le lien de contact par e-mail en pied de page.</p>
