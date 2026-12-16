@@ -65,13 +65,16 @@ test("mobilization article renders its illustration, adjacent caption and suppli
   assert.deepEqual(meta.children.map((child) => child.tag), ["span"]);
   assert.equal(title.textContent, "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc");
   assert.equal(imageButton.children[0].src, "./images/actualite-mobilisation-chiens-illustration.png");
-  assert.match(imageButton.children[0].alt, /Illustration éditoriale.*intelligence artificielle/);
+  assert.match(imageButton.children[0].alt, /Illustration générée par intelligence artificielle.*Trocadéro/);
   assert.equal(caption.tag, "figcaption");
-  assert.equal(caption.textContent, "Illustration générée par IA à des fins éditoriales — ne constitue pas une photographie documentaire de l'événement.");
+  assert.equal(caption.textContent, "Illustration générée par IA à des fins éditoriales.");
   assert.equal(paragraphs.length, 5);
   assert.match(paragraphs[0].textContent, /dimanche 20 décembre 2026 à 14 h/);
-  assert.match(paragraphs[2].textContent, /loi n° 19\.25/);
-  assert.match(paragraphs[4].textContent, /approche humaine, factuelle et préventive/);
+  assert.match(paragraphs[0].textContent, /Trocadéro et du 11 Novembre à Paris/);
+  assert.match(paragraphs[0].textContent, /soumis aux confirmations et consignes des organisateurs/);
+  assert.match(paragraphs[1].textContent, /êtres sensibles/);
+  assert.match(paragraphs[2].textContent, /stérilisation, la vaccination et l’application de la loi n° 19\.25/);
+  assert.match(paragraphs[4].textContent, /approche factuelle et préventive/);
 });
 
 test("undated awareness cards omit dates while dated news retains them", () => {

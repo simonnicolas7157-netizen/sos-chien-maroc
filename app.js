@@ -10,14 +10,14 @@ const ACTUALITES = [
     categorie: "Mobilisation citoyenne",
     titre: "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc",
     image: "./images/actualite-mobilisation-chiens-illustration.png",
-    imageAlt: "Illustration éditoriale d’un chien errant sur une place parisienne, créée par intelligence artificielle ; elle ne représente pas l’événement annoncé.",
-    imageCaption: "Illustration générée par IA à des fins éditoriales — ne constitue pas une photographie documentaire de l'événement.",
+    imageAlt: "Illustration générée par intelligence artificielle d’un chien errant sur l’esplanade du Trocadéro, avec la tour Eiffel en arrière-plan ; elle ne représente pas l’événement annoncé.",
+    imageCaption: "Illustration générée par IA à des fins éditoriales.",
     paragraphs: [
-      "Un appel à la mobilisation est relayé pour le dimanche 20 décembre 2026 à 14 h, place du Trocadéro et du 11 Novembre à Paris, autour de la gestion des chiens errants au Maroc, avec l'évocation d'une mobilisation le même jour au Maroc. Comme pour tout appel citoyen diffusé en ligne, les modalités pratiques, les lieux précis et le maintien de l'événement dépendent des confirmations et consignes des organisateurs.",
-      "Derrière chaque appel à la mobilisation, il y a des regards qui se baissent dans la rue, des pattes qui cherchent un refuge quand tombe la nuit, et des cœurs qui battent dans le silence. Un chien errant n'a jamais choisi l'abandon, la peur, la faim ou l'indifférence : il subit d'abord l'absence de prévention, le manque d'identification et l'insuffisance des dispositifs d'accompagnement. Penser à ces vies vulnérables qui n'ont rien demandé serre le cœur de tous ceux qui savent ce que vaut un regard fidèle.",
-      "Les organisateurs et relais associatifs de cet appel à la mobilisation mettent en avant la nécessité d'une gestion éthique et durable des animaux errants, articulée autour de la stérilisation, de la vaccination, d'une prise en charge encadrée et de l'application effective de la loi n° 19.25. De son côté, ce cadre législatif prévoit des dispositifs autour de centres dédiés, de la vaccination, de la stérilisation, de l'adoption et de la responsabilisation des propriétaires, tout en laissant subsister des débats sur sa mise en œuvre concrète sur le terrain.",
-      "Cet appel à la mobilisation touche profondément parce qu'il rappelle l'essentiel : refuser l'indifférence et les solutions létales, et choisir des réponses durables fondées sur la prévention et le respect de l'animal comme être vivant doué de sensibilité. Chaque action de stérilisation, d'identification et de sensibilisation est un pas concret vers plus de dignité et d'humanité.",
-      "Appel à la mobilisation et démarche sur sos-chien-maroc.fr : nous relayons cet appel à la mobilisation avec gravité, émotion et exigence, et invitons celles et ceux qui partagent cette cause à se renseigner auprès des organisateurs pour les modalités pratiques, tout en soutenant sur sos-chien-maroc.fr une approche humaine, factuelle et préventive en faveur des chiens."
+      "Un appel à la mobilisation est relayé pour le dimanche 20 décembre 2026 à 14 h, place du Trocadéro et du 11 Novembre à Paris, avec l’évocation d’un rassemblement le même jour au Maroc. L’événement, ses lieux et ses modalités restent soumis aux confirmations et consignes des organisateurs.",
+      "Les chiens errants sont des êtres sensibles, exposés à la faim, à la peur et au manque de soins. Une réponse durable passe par la prévention, l’identification et un accompagnement adapté.",
+      "Les organisateurs mettent en avant une gestion éthique fondée notamment sur la stérilisation, la vaccination et l’application de la loi n° 19.25. Ses modalités concrètes de mise en œuvre sur le terrain continuent de susciter des débats.",
+      "S’informer et agir avec discernement permet de soutenir des solutions humaines et préventives, dans le respect de la sensibilité des chiens.",
+      "Nous relayons cet appel citoyen et invitons chacun à vérifier les informations pratiques auprès des organisateurs. SOS Chien Maroc défend une approche factuelle et préventive en faveur des chiens."
     ],
     tiktok: ""
   },
