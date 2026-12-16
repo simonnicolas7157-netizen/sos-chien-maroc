@@ -64,7 +64,7 @@ test("mobilization article renders its illustration, adjacent caption and suppli
   assert.equal(figure.style.margin, "0 0 1rem");
   assert.deepEqual(meta.children.map((child) => child.tag), ["span"]);
   assert.equal(title.textContent, "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc");
-  assert.equal(imageButton.children[0].src, "./images/actualite-mobilisation-chiens-illustration.png");
+  assert.equal(imageButton.children[0].src, "./images/actualite-mobilisation-trocadero-20261216.png");
   assert.match(imageButton.children[0].alt, /Illustration générée par intelligence artificielle.*Trocadéro/);
   assert.equal(caption.tag, "figcaption");
   assert.equal(caption.textContent, "Illustration générée par IA à des fins éditoriales.");

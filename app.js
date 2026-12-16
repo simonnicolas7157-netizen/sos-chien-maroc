@@ -9,7 +9,7 @@ const ACTUALITES = [
   {
     categorie: "Mobilisation citoyenne",
     titre: "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc",
-    image: "./images/actualite-mobilisation-chiens-illustration.png",
+    image: "./images/actualite-mobilisation-trocadero-20261216.png",
     imageAlt: "Illustration générée par intelligence artificielle d’un chien errant sur l’esplanade du Trocadéro, avec la tour Eiffel en arrière-plan ; elle ne représente pas l’événement annoncé.",
     imageCaption: "Illustration générée par IA à des fins éditoriales.",
     paragraphs: [
