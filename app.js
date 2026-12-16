@@ -4,11 +4,9 @@
 const SUPPORT_STORAGE_KEY = "sos_chien_maroc_support_v2";
 const SUPPORT_COUNTER_URL = "https://compteur-sos.soschienmaroc.workers.dev";
 
-// Exemples pédagogiques, à remplacer par des nouvelles datées, sourcées et autorisées.
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
 const ACTUALITES = [
   {
-    date: "2026-12-14",
     categorie: "Sensibilisation",
     titre: "Une vidéo virale ne suffit pas à vérifier un appel à l'aide",
     texte: "Avant de partager une image de détresse, vérifiez qui l'a publiée, quand et où elle a été prise, puis cherchez une source indépendante. Si l'origine n'est pas claire, ne relayez pas de demande d'argent.",
@@ -16,7 +14,6 @@ const ACTUALITES = [
     tiktok: ""
   },
   {
-    date: "2026-12-14",
     categorie: "Alerte Arnaque",
     titre: "Avant tout don, vérifiez le bénéficiaire",
     texte: "Une collecte sérieuse doit expliquer qui la porte, à quoi les fonds serviront et comment les dépenses seront justifiées. Évitez les virements vers des comptes privés anonymes et prenez le temps de contacter la structure par son canal officiel.",
@@ -24,8 +21,7 @@ const ACTUALITES = [
     tiktok: ""
   },
   {
-    date: "2026-12-14",
-    categorie: "Nouvelles des refuges",
+    categorie: "Adoption responsable",
     titre: "Une adoption responsable commence par un échange",
     texte: "Demandez à la structure quelles sont les habitudes et les besoins du chien, son suivi vétérinaire et les conditions d'accueil. Une décision réfléchie protège autant l'animal que sa future famille.",
     image: "",
@@ -210,9 +206,12 @@ function renderNews() {
 
     const body = make("div", "news-card__body");
     const meta = make("div", "news-card__meta");
-    const date = make("time", "", post.date);
-    date.dateTime = post.date;
-    meta.append(date, make("span", "news-category", post.categorie));
+    if (post.date) {
+      const date = make("time", "", post.date);
+      date.dateTime = post.date;
+      meta.append(date);
+    }
+    meta.append(make("span", "news-category", post.categorie));
     body.append(meta, make("h3", "", post.titre), make("p", "news-card__text", post.texte));
 
     const tiktokLink = externalLink("Voir la vidéo / le post sur TikTok @alerte.chien.ma ↗", post.tiktok, "tiktok");

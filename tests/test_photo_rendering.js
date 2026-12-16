@@ -44,6 +44,20 @@ test("news without images has no empty media container", () => {
   }
 });
 
+test("undated awareness cards omit dates while dated news retains them", () => {
+  const { context, nodes } = setup();
+  vm.runInContext("renderNews()", context);
+  for (const card of nodes["#news-list"].children) {
+    assert.deepEqual(card.children[0].children[0].children.map((child) => child.tag), ["span"]);
+  }
+  vm.runInContext('ACTUALITES[0].date = "2024-01-02"; renderNews();', context);
+  const [dated] = nodes["#news-list"].children;
+  const date = dated.children[0].children[0].children[0];
+  assert.equal(date.tag, "time");
+  assert.equal(date.textContent, "2024-01-02");
+  assert.equal(date.dateTime, "2024-01-02");
+});
+
 test("valid images remain clickable and invalid image paths report an error", () => {
   const { context, nodes } = setup();
   vm.runInContext(`ACTUALITES[0].image = "./images/photo.jpg";
