@@ -111,6 +111,7 @@ const ASSOCIATIONS = [
 
 let isSupportSubmitting = false;
 let supportLocked = false;
+let supportConfirmed = false;
 let supportCounterRevision = 0;
 let supportCounterAvailable = false;
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -370,12 +371,13 @@ function createSupportToken() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function setSupportLocked(message = "") {
+function setSupportLocked(message = "", confirmed = supportConfirmed) {
   supportLocked = true;
+  supportConfirmed = confirmed;
   const button = $("#support-button");
   button.disabled = true;
   button.setAttribute("aria-pressed", "true");
-  button.textContent = "Soutien enregistré ✓";
+  button.textContent = confirmed ? "Votre voix est enregistrée" : "Confirmation en attente";
   if (message) $("#support-status").textContent = message;
 }
 
@@ -442,7 +444,7 @@ function persistLocalSupport() {
 async function registerSupport() {
   const existing = readStoredSupport();
   if (existing) {
-    setSupportLocked(storedSupportMessage(existing));
+    setSupportLocked(storedSupportMessage(existing), existing.counterStatus === "confirmed");
     return;
   }
 
@@ -460,6 +462,7 @@ async function registerSupport() {
   try {
     const total = await requestSupportCounter("POST");
     setSupportCounter(total);
+    supportConfirmed = true;
     if (stored) {
       try {
         window.localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify({ ...stored, counterStatus: "confirmed" }));
@@ -502,7 +505,7 @@ async function handleSupportClick() {
     if (supportLocked) setSupportLocked();
     else {
       button.disabled = false;
-      button.textContent = "Soutenir la cause";
+      button.textContent = "J'ajoute ma voix au mouvement";
     }
   }
 }
@@ -515,7 +518,7 @@ function initSupportWidget() {
     try {
       const record = JSON.parse(event.newValue);
       if (record?.supported === true) {
-        setSupportLocked(storedSupportMessage(record));
+        setSupportLocked(storedSupportMessage(record), record.counterStatus === "confirmed");
         refreshSupportCounter();
       }
     } catch {
@@ -524,7 +527,7 @@ function initSupportWidget() {
   });
 
   const alreadySupported = readStoredSupport();
-  if (alreadySupported) setSupportLocked(storedSupportMessage(alreadySupported));
+  if (alreadySupported) setSupportLocked(storedSupportMessage(alreadySupported), alreadySupported.counterStatus === "confirmed");
   return refreshSupportCounter();
 }
 

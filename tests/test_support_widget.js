@@ -63,6 +63,10 @@ test("reads and increments the shared total while retaining the local lock", asy
   assert.match(record.token, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   assert.equal(elements["#support-button"].disabled, true);
   assert.equal(elements["#support-button"].attributes["aria-pressed"], "true");
+  assert.equal(elements["#support-button"].textContent, "Votre voix est enregistrée");
+  const reload = setup({ stored: record });
+  await reload.context.initSupportWidget();
+  assert.equal(reload.elements["#support-button"].textContent, "Votre voix est enregistrée");
   assert.deepEqual(requests.map(({ options }) => options.method), ["GET", "POST"]);
   for (const { url, options } of requests) {
     assert.equal(url, "https://compteur-sos.soschienmaroc.workers.dev");
@@ -105,7 +109,10 @@ test("storage events synchronize the lock without replacing the global count wit
   await context.initSupportWidget();
   listeners.storage({ key: "sos_chien_maroc_support_v2", newValue: JSON.stringify({ supported: true, counterStatus: "pending" }) });
   assert.equal(elements["#support-button"].disabled, true);
+  assert.equal(elements["#support-button"].textContent, "Confirmation en attente");
   assert.match(elements["#support-status"].textContent, /ne peut pas être confirmé/);
+  listeners.storage({ key: "sos_chien_maroc_support_v2", newValue: JSON.stringify({ supported: true, counterStatus: "confirmed" }) });
+  assert.equal(elements["#support-button"].textContent, "Votre voix est enregistrée");
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(elements["#support-count"].textContent, "41");
 });
@@ -116,6 +123,7 @@ test("a failed counter read leaves the button available for retry", async () => 
   assert.equal(elements["#support-count"].textContent, "Indisponible");
   await context.handleSupportClick();
   assert.equal(elements["#support-button"].disabled, false);
+  assert.equal(elements["#support-button"].textContent, "J'ajoute ma voix au mouvement");
   assert.match(elements["#support-status"].textContent, /Veuillez réessayer/);
   assert.equal(values.size, 0);
   assert.equal(requests.filter(({ options }) => options.method === "POST").length, 0);
@@ -131,11 +139,13 @@ test("an uncertain POST remains locked and does not claim successful counting", 
   await context.initSupportWidget();
   await context.handleSupportClick();
   assert.equal(elements["#support-button"].disabled, true);
+  assert.equal(elements["#support-button"].textContent, "Confirmation en attente");
   assert.match(elements["#support-status"].textContent, /ne peut pas être confirmé/);
   const record = JSON.parse(values.get("sos_chien_maroc_support_v2"));
   assert.equal(record.counterStatus, "pending");
   const reload = setup({ stored: record });
   await reload.context.initSupportWidget();
+  assert.equal(reload.elements["#support-button"].textContent, "Confirmation en attente");
   assert.match(reload.elements["#support-status"].textContent, /ne peut pas être confirmé/);
 });
 
@@ -145,6 +155,7 @@ test("blocked storage keeps a session-only lock", async () => {
   await context.handleSupportClick();
   await context.handleSupportClick();
   assert.equal(elements["#support-button"].disabled, true);
+  assert.equal(elements["#support-button"].textContent, "Votre voix est enregistrée");
   assert.match(elements["#support-status"].textContent, /pour cette visite/);
   assert.equal(requests.filter(({ options }) => options.method === "POST").length, 1);
 });
@@ -172,4 +183,5 @@ test("petition markup permits only the chosen counter endpoint", () => {
   const html = readFileSync(join(__dirname, "..", "index.html"), "utf8");
   assert.doesNotMatch(html, /id="petition-form"|petition-nom|petition-email|formspree\.io/);
   assert.match(html, /connect-src 'self' https:\/\/compteur-sos\.soschienmaroc\.workers\.dev;/);
+  assert.match(html, /id="support-button"[^>]*>J'ajoute ma voix au mouvement<\/button>/);
 });
