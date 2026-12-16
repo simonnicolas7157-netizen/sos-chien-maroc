@@ -35,19 +35,41 @@ function setup() {
   return { context, nodes };
 }
 
-test("news without images has no empty media container", () => {
+test("news without images has no empty media container on existing cards", () => {
   const { context, nodes } = setup();
   vm.runInContext("renderNews()", context);
-  assert.equal(nodes["#news-list"].children.length, 3);
-  for (const card of nodes["#news-list"].children) {
+  assert.equal(nodes["#news-list"].children.length, 4);
+  for (const card of nodes["#news-list"].children.slice(0, 3)) {
     assert.deepEqual(card.children.map((child) => child.className), ["news-card__body"]);
   }
+});
+
+test("mobilization article renders its illustration, adjacent caption and supplied copy", () => {
+  const { context, nodes } = setup();
+  vm.runInContext("renderNews()", context);
+  const card = nodes["#news-list"].children[3];
+  const [photo, body] = card.children;
+  const [imageButton, caption] = photo.children;
+  const meta = body.children[0];
+  const title = body.children[1];
+  const paragraphs = body.children.slice(2);
+
+  assert.deepEqual(meta.children.map((child) => child.tag), ["span"]);
+  assert.equal(title.textContent, "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc");
+  assert.equal(imageButton.children[0].src, "./images/actualite-mobilisation-chiens-illustration.png");
+  assert.match(imageButton.children[0].alt, /Illustration éditoriale.*intelligence artificielle/);
+  assert.equal(caption.tag, "p");
+  assert.equal(caption.textContent, "Illustration générée par IA à des fins éditoriales — ne constitue pas une photographie documentaire de l'événement.");
+  assert.equal(paragraphs.length, 5);
+  assert.match(paragraphs[0].textContent, /dimanche 20 décembre 2026 à 14 h/);
+  assert.match(paragraphs[2].textContent, /loi n° 19\.25/);
+  assert.match(paragraphs[4].textContent, /approche humaine, factuelle et préventive/);
 });
 
 test("undated awareness cards omit dates while dated news retains them", () => {
   const { context, nodes } = setup();
   vm.runInContext("renderNews()", context);
-  for (const card of nodes["#news-list"].children) {
+  for (const card of nodes["#news-list"].children.slice(0, 3)) {
     assert.deepEqual(card.children[0].children[0].children.map((child) => child.tag), ["span"]);
   }
   vm.runInContext('ACTUALITES[0].date = "2024-01-02"; renderNews();', context);
