@@ -1,5 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
   <rect width="64" height="64" fill="#121417"/>
-  <path d="M7 7h50v50H7z" fill="none" stroke="#b91c1c" stroke-width="2"/>
-  <text x="32" y="37" fill="#f4f4f6" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">SOS</text>
+  <defs>
+    <clipPath id="photo-circle">
+      <circle cx="32" cy="32" r="27.25"/>
+    </clipPath>
+  </defs>
+  <image href="./assets/logo-sos-chien-maroc.jpg" x="5" y="5" width="54" height="54" preserveAspectRatio="xMidYMin slice" clip-path="url(#photo-circle)"/>
+  <circle cx="32" cy="32" r="28.25" fill="none" stroke="#b91c1c" stroke-width="1"/>
 </svg>

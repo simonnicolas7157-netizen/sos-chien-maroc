@@ -71,9 +71,22 @@ class NavigationMarkupTests(unittest.TestCase):
         self.assertEqual(logo_links[0]["href"], "#accueil")
         self.assertEqual(len(self.page.logo_images), 1)
         image = self.page.logo_images[0]
-        self.assertEqual(image.get("src"), "./assets/logo-sos-chien-maroc.jpg")
+        self.assertEqual(image.get("src"), "./favicon.svg")
         self.assertEqual(image.get("alt"), "SOS Chien Maroc")
         self.assertTrue((Path(__file__).resolve().parents[1] / image["src"]).is_file())
+
+    def test_brand_icon_metadata_uses_the_circular_logo_assets(self):
+        repository = Path(__file__).resolve().parents[1]
+        html = (repository / "index.html").read_text(encoding="utf-8")
+        svg = (repository / "favicon.svg").read_text(encoding="utf-8")
+        self.assertIn('<circle cx="32" cy="32" r="27.25"', svg)
+        self.assertIn('href="./assets/logo-sos-chien-maroc.jpg"', svg)
+        self.assertTrue((repository / "assets/logo-sos-chien-maroc.jpg").is_file())
+        self.assertIn('href="./assets/sos-chien-maroc-icon.png" type="image/png" sizes="512x512"', html)
+        self.assertIn('href="./assets/apple-touch-icon.png" sizes="180x180"', html)
+        self.assertIn('"logo": "https://sos-chien-maroc.fr/assets/sos-chien-maroc-icon.png"', html)
+        self.assertTrue((repository / "assets/sos-chien-maroc-icon.png").is_file())
+        self.assertTrue((repository / "assets/apple-touch-icon.png").is_file())
 
     def test_view_links_are_in_main_menu(self):
         routes = {"#accueil", "#associations", "#adoption", "#actualites", "#petition", "#transparence"}
