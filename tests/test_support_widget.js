@@ -185,3 +185,17 @@ test("petition markup permits only the chosen counter endpoint", () => {
   assert.match(html, /connect-src 'self' https:\/\/compteur-sos\.soschienmaroc\.workers\.dev;/);
   assert.match(html, /id="support-button"[^>]*>J'ajoute ma voix au mouvement<\/button>/);
 });
+
+test("citizen mobilization copy is structured and contains no em dash", () => {
+  const html = readFileSync(join(__dirname, "..", "index.html"), "utf8");
+  const section = html.match(/<section\b[^>]*id="petition"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.match(section, /<h2 id="petition-title">Mobilisation citoyenne : soutien anonyme pour une gestion humaine des chiens<\/h2>/);
+  assert.doesNotMatch(section, /—/);
+  assert.match(section, /méthodes d’élimination/);
+  assert.match(section, /stérilisation, vaccination et identification/);
+  assert.match(section, /refuges adaptés/);
+  assert.match(section, /associations de protection animale/);
+  assert.match(section, /cadre légal applicable/);
+  assert.match(section, /ne représente aucune autorité publique et ne parle pas au nom des associations/);
+});
