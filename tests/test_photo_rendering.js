@@ -12,7 +12,7 @@ const source = readFileSync(join(__dirname, "..", "app.js"), "utf8")
 function setup() {
   function element(tag) {
     return {
-      tag, children: [], events: {},
+      tag, children: [], events: {}, style: {},
       append(...nodes) { this.children.push(...nodes); },
       replaceChildren(fragment) { this.children = fragment.children; },
       setAttribute(name, value) { this[name] = value; },
@@ -39,7 +39,7 @@ test("news without images has no empty media container on existing cards", () =>
   const { context, nodes } = setup();
   vm.runInContext("renderNews()", context);
   assert.equal(nodes["#news-list"].children.length, 4);
-  for (const card of nodes["#news-list"].children.slice(0, 3)) {
+  for (const card of nodes["#news-list"].children.slice(1)) {
     assert.deepEqual(card.children.map((child) => child.className), ["news-card__body"]);
   }
 });
@@ -47,18 +47,26 @@ test("news without images has no empty media container on existing cards", () =>
 test("mobilization article renders its illustration, adjacent caption and supplied copy", () => {
   const { context, nodes } = setup();
   vm.runInContext("renderNews()", context);
-  const card = nodes["#news-list"].children[3];
-  const [photo, body] = card.children;
-  const [imageButton, caption] = photo.children;
-  const meta = body.children[0];
-  const title = body.children[1];
-  const paragraphs = body.children.slice(2);
+  const card = nodes["#news-list"].children[0];
+  assert.deepEqual(nodes["#news-list"].children.map((item) => item.children[0].children.find((child) => child.tag === "h3").textContent), [
+    "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc",
+    "Une vidéo virale ne suffit pas à vérifier un appel à l'aide",
+    "Avant tout don, vérifiez le bénéficiaire",
+    "Une adoption responsable commence par un échange"
+  ]);
+  const [body] = card.children;
+  const [figure, meta, title, ...paragraphs] = body.children;
+  const [imageButton, caption] = figure.children;
 
+  assert.equal(card.tag, "article");
+  assert.equal(body.className, "news-card__body");
+  assert.equal(figure.tag, "figure");
+  assert.equal(figure.style.margin, "0 0 1rem");
   assert.deepEqual(meta.children.map((child) => child.tag), ["span"]);
   assert.equal(title.textContent, "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc");
   assert.equal(imageButton.children[0].src, "./images/actualite-mobilisation-chiens-illustration.png");
   assert.match(imageButton.children[0].alt, /Illustration éditoriale.*intelligence artificielle/);
-  assert.equal(caption.tag, "p");
+  assert.equal(caption.tag, "figcaption");
   assert.equal(caption.textContent, "Illustration générée par IA à des fins éditoriales — ne constitue pas une photographie documentaire de l'événement.");
   assert.equal(paragraphs.length, 5);
   assert.match(paragraphs[0].textContent, /dimanche 20 décembre 2026 à 14 h/);
@@ -69,11 +77,11 @@ test("mobilization article renders its illustration, adjacent caption and suppli
 test("undated awareness cards omit dates while dated news retains them", () => {
   const { context, nodes } = setup();
   vm.runInContext("renderNews()", context);
-  for (const card of nodes["#news-list"].children.slice(0, 3)) {
+  for (const card of nodes["#news-list"].children.slice(1)) {
     assert.deepEqual(card.children[0].children[0].children.map((child) => child.tag), ["span"]);
   }
-  vm.runInContext('ACTUALITES[0].date = "2024-01-02"; renderNews();', context);
-  const [dated] = nodes["#news-list"].children;
+  vm.runInContext('ACTUALITES[1].date = "2024-01-02"; renderNews();', context);
+  const dated = nodes["#news-list"].children[1];
   const date = dated.children[0].children[0].children[0];
   assert.equal(date.tag, "time");
   assert.equal(date.textContent, "2024-01-02");
@@ -82,10 +90,10 @@ test("undated awareness cards omit dates while dated news retains them", () => {
 
 test("valid images remain clickable and invalid image paths report an error", () => {
   const { context, nodes } = setup();
-  vm.runInContext(`ACTUALITES[0].image = "./images/photo.jpg";
-    ACTUALITES[1].image = "https://example.test/photo.jpg";
+  vm.runInContext(`ACTUALITES[1].image = "./images/photo.jpg";
+    ACTUALITES[2].image = "https://example.test/photo.jpg";
     renderNews();`, context);
-  const [valid, invalid] = nodes["#news-list"].children;
+  const [, valid, invalid] = nodes["#news-list"].children;
   const button = valid.children[0].children[0];
   assert.equal(button.children[0].src, "./images/photo.jpg");
   assert.equal(typeof button.events.click, "function");

@@ -7,6 +7,21 @@ const SUPPORT_COUNTER_URL = "https://compteur-sos.soschienmaroc.workers.dev";
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
 const ACTUALITES = [
   {
+    categorie: "Mobilisation citoyenne",
+    titre: "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc",
+    image: "./images/actualite-mobilisation-chiens-illustration.png",
+    imageAlt: "Illustration éditoriale d’un chien errant sur une place parisienne, créée par intelligence artificielle ; elle ne représente pas l’événement annoncé.",
+    imageCaption: "Illustration générée par IA à des fins éditoriales — ne constitue pas une photographie documentaire de l'événement.",
+    paragraphs: [
+      "Un appel à la mobilisation est relayé pour le dimanche 20 décembre 2026 à 14 h, place du Trocadéro et du 11 Novembre à Paris, autour de la gestion des chiens errants au Maroc, avec l'évocation d'une mobilisation le même jour au Maroc. Comme pour tout appel citoyen diffusé en ligne, les modalités pratiques, les lieux précis et le maintien de l'événement dépendent des confirmations et consignes des organisateurs.",
+      "Derrière chaque appel à la mobilisation, il y a des regards qui se baissent dans la rue, des pattes qui cherchent un refuge quand tombe la nuit, et des cœurs qui battent dans le silence. Un chien errant n'a jamais choisi l'abandon, la peur, la faim ou l'indifférence : il subit d'abord l'absence de prévention, le manque d'identification et l'insuffisance des dispositifs d'accompagnement. Penser à ces vies vulnérables qui n'ont rien demandé serre le cœur de tous ceux qui savent ce que vaut un regard fidèle.",
+      "Les organisateurs et relais associatifs de cet appel à la mobilisation mettent en avant la nécessité d'une gestion éthique et durable des animaux errants, articulée autour de la stérilisation, de la vaccination, d'une prise en charge encadrée et de l'application effective de la loi n° 19.25. De son côté, ce cadre législatif prévoit des dispositifs autour de centres dédiés, de la vaccination, de la stérilisation, de l'adoption et de la responsabilisation des propriétaires, tout en laissant subsister des débats sur sa mise en œuvre concrète sur le terrain.",
+      "Cet appel à la mobilisation touche profondément parce qu'il rappelle l'essentiel : refuser l'indifférence et les solutions létales, et choisir des réponses durables fondées sur la prévention et le respect de l'animal comme être vivant doué de sensibilité. Chaque action de stérilisation, d'identification et de sensibilisation est un pas concret vers plus de dignité et d'humanité.",
+      "Appel à la mobilisation et démarche sur sos-chien-maroc.fr : nous relayons cet appel à la mobilisation avec gravité, émotion et exigence, et invitons celles et ceux qui partagent cette cause à se renseigner auprès des organisateurs pour les modalités pratiques, tout en soutenant sur sos-chien-maroc.fr une approche humaine, factuelle et préventive en faveur des chiens."
+    ],
+    tiktok: ""
+  },
+  {
     categorie: "Sensibilisation",
     titre: "Une vidéo virale ne suffit pas à vérifier un appel à l'aide",
     texte: "Avant de partager une image de détresse, vérifiez qui l'a publiée, quand et où elle a été prise, puis cherchez une source indépendante. Si l'origine n'est pas claire, ne relayez pas de demande d'argent.",
@@ -25,21 +40,6 @@ const ACTUALITES = [
     titre: "Une adoption responsable commence par un échange",
     texte: "Demandez à la structure quelles sont les habitudes et les besoins du chien, son suivi vétérinaire et les conditions d'accueil. Une décision réfléchie protège autant l'animal que sa future famille.",
     image: "",
-    tiktok: ""
-  },
-  {
-    categorie: "Mobilisation citoyenne",
-    titre: "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc",
-    image: "./images/actualite-mobilisation-chiens-illustration.png",
-    imageAlt: "Illustration éditoriale d’un chien errant sur une place parisienne, créée par intelligence artificielle ; elle ne représente pas l’événement annoncé.",
-    imageCaption: "Illustration générée par IA à des fins éditoriales — ne constitue pas une photographie documentaire de l'événement.",
-    paragraphs: [
-      "Un appel à la mobilisation est relayé pour le dimanche 20 décembre 2026 à 14 h, place du Trocadéro et du 11 Novembre à Paris, autour de la gestion des chiens errants au Maroc, avec l'évocation d'une mobilisation le même jour au Maroc. Comme pour tout appel citoyen diffusé en ligne, les modalités pratiques, les lieux précis et le maintien de l'événement dépendent des confirmations et consignes des organisateurs.",
-      "Derrière chaque appel à la mobilisation, il y a des regards qui se baissent dans la rue, des pattes qui cherchent un refuge quand tombe la nuit, et des cœurs qui battent dans le silence. Un chien errant n'a jamais choisi l'abandon, la peur, la faim ou l'indifférence : il subit d'abord l'absence de prévention, le manque d'identification et l'insuffisance des dispositifs d'accompagnement. Penser à ces vies vulnérables qui n'ont rien demandé serre le cœur de tous ceux qui savent ce que vaut un regard fidèle.",
-      "Les organisateurs et relais associatifs de cet appel à la mobilisation mettent en avant la nécessité d'une gestion éthique et durable des animaux errants, articulée autour de la stérilisation, de la vaccination, d'une prise en charge encadrée et de l'application effective de la loi n° 19.25. De son côté, ce cadre législatif prévoit des dispositifs autour de centres dédiés, de la vaccination, de la stérilisation, de l'adoption et de la responsabilisation des propriétaires, tout en laissant subsister des débats sur sa mise en œuvre concrète sur le terrain.",
-      "Cet appel à la mobilisation touche profondément parce qu'il rappelle l'essentiel : refuser l'indifférence et les solutions létales, et choisir des réponses durables fondées sur la prévention et le respect de l'animal comme être vivant doué de sensibilité. Chaque action de stérilisation, d'identification et de sensibilisation est un pas concret vers plus de dignité et d'humanité.",
-      "Appel à la mobilisation et démarche sur sos-chien-maroc.fr : nous relayons cet appel à la mobilisation avec gravité, émotion et exigence, et invitons celles et ceux qui partagent cette cause à se renseigner auprès des organisateurs pour les modalités pratiques, tout en soutenant sur sos-chien-maroc.fr une approche humaine, factuelle et préventive en faveur des chiens."
-    ],
     tiktok: ""
   }
 ];
@@ -216,13 +216,20 @@ function renderNews() {
 
   ACTUALITES.forEach((post) => {
     const card = make("article", "news-card");
-    const photo = make("div", "news-card__photo");
-    if (addPhoto(photo, post.image, post.imageAlt || post.titre, photoDialog, lightboxImage)) {
-      if (post.imageCaption) photo.append(make("p", "", post.imageCaption));
-      card.append(photo);
+    const body = make("div", "news-card__body");
+
+    if (post.imageCaption) {
+      const figure = make("figure", "news-card__photo");
+      figure.style.margin = "0 0 1rem";
+      if (addPhoto(figure, post.image, post.imageAlt || post.titre, photoDialog, lightboxImage)) {
+        figure.append(make("figcaption", "", post.imageCaption));
+        body.append(figure);
+      }
+    } else {
+      const photo = make("div", "news-card__photo");
+      if (addPhoto(photo, post.image, post.imageAlt || post.titre, photoDialog, lightboxImage)) card.append(photo);
     }
 
-    const body = make("div", "news-card__body");
     const meta = make("div", "news-card__meta");
     if (post.date) {
       const date = make("time", "", post.date);
