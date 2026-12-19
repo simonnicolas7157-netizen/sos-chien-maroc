@@ -1,0 +1,66 @@
+# Dedicated configuration. Never use the historical wrangler.toml for this module.
+# No remote command is authorized by this file; local verification only for now.
+name = "sos-voix-actualites"
+main = "voix-actualites.worker.js"
+account_id = "6158ade5330cdce40109547d13bd38f1"
+# Keep all environments on the date supported by the installed Wrangler 4.148.0
+# workerd binary used by the local verification (no runtime update/download).
+compatibility_date = "2026-10-13"
+workers_dev = true
+send_metrics = false
+
+# Workers Free: 100k requests/day are SHARED by the account, 10ms CPU/invocation.
+# The per-article admission cap limits accepted writes, not incoming requests.
+# This module cannot reserve quota for other Workers on the same account.
+[vars]
+SOS_VOIX_ACTU_ENABLED = "false"
+SOS_VOIX_ACTU_ENV = "production"
+SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT = "5000"
+
+[[durable_objects.bindings]]
+name = "SOS_VOIX_ACTU_COUNTERS"
+class_name = "VoixActualitesCounter"
+
+[exports.VoixActualitesCounter]
+type = "durable-object"
+storage = "sqlite"
+
+[env.staging]
+name = "sos-voix-actualites-staging"
+workers_dev = true
+
+[env.staging.vars]
+SOS_VOIX_ACTU_ENABLED = "false"
+SOS_VOIX_ACTU_ENV = "staging"
+SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT = "5000"
+
+[[env.staging.durable_objects.bindings]]
+name = "SOS_VOIX_ACTU_COUNTERS"
+class_name = "VoixActualitesCounter"
+
+[env.production]
+name = "sos-voix-actualites"
+workers_dev = true
+
+[env.production.vars]
+SOS_VOIX_ACTU_ENABLED = "false"
+SOS_VOIX_ACTU_ENV = "production"
+SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT = "5000"
+
+[[env.production.durable_objects.bindings]]
+name = "SOS_VOIX_ACTU_COUNTERS"
+class_name = "VoixActualitesCounter"
+
+# Used by wrangler dev --local only. This small cap makes quota tests cheap.
+[env.local]
+name = "sos-voix-actualites-local"
+workers_dev = false
+
+[env.local.vars]
+SOS_VOIX_ACTU_ENABLED = "true"
+SOS_VOIX_ACTU_ENV = "local"
+SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT = "5"
+
+[[env.local.durable_objects.bindings]]
+name = "SOS_VOIX_ACTU_COUNTERS"
+class_name = "VoixActualitesCounter"
