@@ -44,7 +44,7 @@
   function endpoint() {
     const origin = window.location.origin;
     if (origin === "https://sos-chien-maroc.fr" || origin === "https://www.sos-chien-maroc.fr") {
-      return "https://sos-voix-actualites.soschienmaroc.workers.dev";
+      return "https://sos-voix-actualites.balistoss57.workers.dev";
     }
     if (origin === "http://127.0.0.1:8080") {
       return "http://127.0.0.1:8787";

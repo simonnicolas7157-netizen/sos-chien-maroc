@@ -9,7 +9,7 @@ const { ROOT, ARTICLES, flush, setup } = require("./voix_actualites_harness.js")
 
 const BASE = "be484017e319dd15f39968abf824808481ed0c39";
 const LEGACY = "https://compteur-sos.soschienmaroc.workers.dev";
-const ARTICLE_API = "https://sos-voix-actualites.soschienmaroc.workers.dev";
+const ARTICLE_API = "https://sos-voix-actualites.balistoss57.workers.dev";
 const normalise = (value) => String(value).replace(/\r\n/g, "\n");
 const current = (path) => normalise(readFileSync(join(ROOT, path), "utf8"));
 const original = (path) => normalise(execFileSync("git", ["show", BASE + ":" + path], { cwd: ROOT, encoding: "utf8" }));

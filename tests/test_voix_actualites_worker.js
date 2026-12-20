@@ -421,17 +421,25 @@ test("catalog transport or schema failures leave historical endpoints available"
   }
 });
 
-test("dedicated configuration defaults to OFF remotely and declares only its own SQLite binding", () => {
+test("dedicated configuration enables only named release endpoints on its isolated account", () => {
   const config = readFileSync(join(__dirname, "..", "wrangler.voix-actualites.toml"), "utf8");
-  for (const section of ["vars", "env.staging.vars", "env.production.vars"]) {
+  for (const [section, enabled, dailyLimit] of [
+    ["vars", "false", 5000],
+    ["env.staging.vars", "true", 5000],
+    ["env.production.vars", "true", 5000],
+    ["env.local.vars", "true", 5]
+  ]) {
     const escaped = section.replace(/\./g, "\\.");
     const body = config.match(new RegExp(`^\\[${escaped}\\]\\s*\\n([\\s\\S]*?)(?=^\\[|(?![\\s\\S]))`, "m"))?.[1];
     assert.ok(body, section);
-    assert.match(body, /SOS_VOIX_ACTU_ENABLED\s*=\s*"false"/);
-    assert.match(body, /SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT\s*=\s*"5000"/);
+    assert.match(body, new RegExp(`^SOS_VOIX_ACTU_ENABLED = "${enabled}"$`, "m"));
+    assert.match(body, new RegExp(`^SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT = "${dailyLimit}"$`, "m"));
   }
-  assert.match(config, /^account_id\s*=\s*"[0-9a-f]{32}"/m);
-  assert.doesNotMatch(config, /account_id\s*=\s*"6158ade5330cdce40109547d13bd38f1"/);
+  const entrypoints = config.split(/^\[env\.(?:staging|production|local)\]$/m);
+  const endpoints = entrypoints.map(section => section.match(/^workers_dev = (true|false)$/m)?.[1]);
+  assert.deepEqual(endpoints, ["false", "true", "true", "false"]);
+  assert.doesNotMatch(config, /^preview_urls = true$/m);
+  assert.match(config, /^account_id = "2545455adc31ce1f8b654d421201ecc6"$/m);
   assert.match(config, /\[exports\.VoixActualitesCounter\][\s\S]*?storage\s*=\s*"sqlite"/);
   assert.doesNotMatch(config, /^\s*(script_name|remote)\s*=|^\[\[?(?:kv_namespaces|d1_databases|services|queues|triggers|migrations)\b/m);
 });

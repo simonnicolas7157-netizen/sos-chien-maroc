@@ -28,7 +28,7 @@ test("hidden news causes zero traffic; showing it performs one batch read and ne
   env.window.SOS_VOIX_ACTU.init();
   await flush();
   assert.equal(env.requests.length, 1);
-  assert.equal(env.requests[0].url, "https://sos-voix-actualites.soschienmaroc.workers.dev/v1/voix-actualites");
+  assert.equal(env.requests[0].url, "https://sos-voix-actualites.balistoss57.workers.dev/v1/voix-actualites");
   assert.equal(env.requests[0].options.method, "GET");
   assert.equal(env.requests[0].options.credentials, "omit");
   assert.equal(env.requests[0].options.referrerPolicy, "no-referrer");

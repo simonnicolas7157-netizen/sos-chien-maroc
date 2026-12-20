@@ -1,9 +1,9 @@
 # Dedicated configuration. Never use the historical wrangler.toml for this module.
-# No remote command is authorized by this file; local verification only for now.
+# Deploy the named staging or production environment explicitly.
 name = "sos-voix-actualites"
 main = "voix-actualites.worker.js"
-# Deliberately unconfigured until a separate Cloudflare account is verified.
-account_id = "00000000000000000000000000000000"
+# Cloudflare account isolated from the historical counter.
+account_id = "2545455adc31ce1f8b654d421201ecc6"
 # Keep all environments on the date supported by the installed Wrangler 4.148.0
 # workerd binary used by the local verification (no runtime update/download).
 compatibility_date = "2026-10-13"
@@ -29,11 +29,11 @@ storage = "sqlite"
 
 [env.staging]
 name = "sos-voix-actualites-staging"
-workers_dev = false
+workers_dev = true
 preview_urls = false
 
 [env.staging.vars]
-SOS_VOIX_ACTU_ENABLED = "false"
+SOS_VOIX_ACTU_ENABLED = "true"
 SOS_VOIX_ACTU_ENV = "staging"
 SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT = "5000"
 
@@ -43,11 +43,11 @@ class_name = "VoixActualitesCounter"
 
 [env.production]
 name = "sos-voix-actualites"
-workers_dev = false
+workers_dev = true
 preview_urls = false
 
 [env.production.vars]
-SOS_VOIX_ACTU_ENABLED = "false"
+SOS_VOIX_ACTU_ENABLED = "true"
 SOS_VOIX_ACTU_ENV = "production"
 SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT = "5000"
 
