@@ -11,7 +11,10 @@ const basePath = "/v1/voix-actualites";
 const articleIds = ["mobilisation-trocadero", "verifier-appel-aide", "verifier-beneficiaire", "adoption-responsable"];
 const origin = "https://sos-chien-maroc.fr";
 const wwwOrigin = "https://www.sos-chien-maroc.fr";
+const catalogUrl = `${origin}/actualites-voix.json`;
+const localOrigin = "http://127.0.0.1:8080";
 const operationId = "1d39c5b9-7ea5-4e27-a612-8847b0cb0629";
+let workerInstances = 0;
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), { status, headers: {
@@ -60,6 +63,32 @@ async function withoutCache(run) {
     if (previous) Object.defineProperty(globalThis, "caches", previous);
     else delete globalThis.caches;
   }
+}
+
+function article(id, fields = {}) {
+  return { id, title: "Une nouvelle actualité", paragraphs: ["Contenu de l’article."], ...fields };
+}
+
+function vote(id, options = {}) {
+  return request(`${basePath}/${id}`, "POST", {
+    headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ operationId }), ...options
+  });
+}
+
+async function withCatalog(reply, run) {
+  const instance = `${source}\n// Test instance ${++workerInstances}`;
+  const { default: handler } = await import(`data:text/javascript;base64,${Buffer.from(instance).toString("base64")}`);
+  const previous = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push(url);
+    assert.equal(init.redirect, "manual");
+    assert.equal(init.cache, "no-store");
+    assert.ok(init.signal instanceof AbortSignal);
+    return reply(url, init);
+  };
+  try { return await run(handler, calls); }
+  finally { globalThis.fetch = previous; }
 }
 
 // These tests exercise HTTP admission and binding isolation. SQLite concurrency
@@ -270,6 +299,128 @@ test("optional cache failures do not turn an available read into an outage", asy
   }
 });
 
+test("filtered reads and votes use pinned registered article identities across stable title changes", async () => {
+  const first = "bientot-adopte";
+  const second = "autre-nouvelle";
+  let published = [];
+  await withCatalog(url => {
+    assert.equal(url, `${localOrigin}/actualites-voix.json`);
+    return json({ articles: published });
+  }, (handler, fetches) => withoutCache(async () => {
+    const fixture = setup((key, internal) => json({ key, total: internal.method === "POST" ? 12 : 11 }));
+    fixture.env.SOS_VOIX_ACTU_ENV = "local";
+    assert.equal((await handler.fetch(vote(first, { origin: localOrigin }), fixture.env)).status, 404);
+    assert.deepEqual(fixture.lookups, []);
+
+    published = [article(first), article(second, { category: "Adoption", date: "2028-02-29" })];
+    const voteResponse = await handler.fetch(vote(first, { origin: localOrigin }), fixture.env);
+    assert.equal(voteResponse.status, 200);
+    assert.deepEqual(await voteResponse.json(), { key: `actu:${first}`, total: 12 });
+    const batch = await handler.fetch(request(`${basePath}?articles=${second}%2C${first}`), fixture.env);
+    assert.equal(batch.status, 200);
+    assert.deepEqual(await batch.json(), { counts: { [`actu:${second}`]: 11, [`actu:${first}`]: 11 } });
+
+    published[0].title = "Le titre a changé";
+    assert.equal((await handler.fetch(vote(first, { origin: localOrigin }), fixture.env)).status, 200);
+    assert.deepEqual(fixture.lookups, [first, second, first, first].map(id => `actu:${id}`));
+    assert.equal(fetches.length, 4);
+    assert.equal(fixture.historicalBindingReads(), 0);
+  }));
+});
+
+test("reuses recognized per-article cache keys across queries and never caches POSTs", async () => {
+  const first = "premiere-nouvelle";
+  const second = "seconde-nouvelle";
+  await withCatalog(url => {
+    assert.equal(url, catalogUrl);
+    return json({ articles: [article(first), article(second)] });
+  }, async (handler, fetches) => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "caches");
+    const entries = new Map();
+    const pending = [];
+    Object.defineProperty(globalThis, "caches", { configurable: true, value: { default: {
+      async match(key) { return entries.get(key.url)?.clone(); },
+      async put(key, value) { entries.set(key.url, value); }
+    } } });
+    try {
+      const fixture = setup();
+      const context = { waitUntil(task) { pending.push(task); } };
+      for (const [ids, currentOrigin] of [[`${first},${second}`, origin], [`${second},${first}`, wwwOrigin], [second, origin]]) {
+        const response = await handler.fetch(request(`${basePath}?articles=${ids}`, "GET", { origin: currentOrigin }), fixture.env, context);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get("access-control-allow-origin"), currentOrigin);
+        await Promise.all(pending);
+      }
+      assert.deepEqual(fixture.lookups, [`actu:${first}`, `actu:${second}`]);
+      assert.equal((await handler.fetch(vote(first), fixture.env, context)).status, 200);
+      assert.equal(fixture.lookups.length, 3);
+      assert.deepEqual([...entries.keys()].sort(), [first, second].map(id => `https://voix-module.example${basePath}/${id}`).sort());
+      assert.ok([...entries.values()].every(value => !value.headers.has("access-control-allow-origin")));
+      assert.deepEqual(fetches, [catalogUrl]);
+      assert.equal(fixture.historicalBindingReads(), 0);
+    } finally {
+      if (previous) Object.defineProperty(globalThis, "caches", previous);
+      else delete globalThis.caches;
+    }
+  });
+});
+
+test("rejects malformed, oversized and unknown selections before Durable Object admission", async () => {
+  await withCatalog(() => json({ articles: [article("dans-le-catalogue")] }), async (handler, fetches) => {
+    const fixture = setup();
+    for (const query of [
+      "articles=", "articles=Uppercase", "articles=double--tiret", "articles=a,a",
+      "articles=a&articles=b", "articles=a&url=https://example.com", "articles=a%2Fetc",
+      "articles=a,b,c,d,e,f,g,h,i", `articles=${"a".repeat(65)}`, "articles=a,"
+    ]) {
+      const response = await handler.fetch(request(`${basePath}?${query}`), fixture.env);
+      assert.equal(response.status, 404, query);
+    }
+    assert.equal((await handler.fetch(vote("inconnu", { body: "{}" }), fixture.env)).status, 400);
+    assert.equal((await handler.fetch(vote("inconnu", { origin: "https://example.com" }), fixture.env)).status, 403);
+    assert.deepEqual(fetches, []);
+    assert.equal((await handler.fetch(vote("inconnu"), fixture.env)).status, 404);
+    assert.equal((await handler.fetch(request(`${basePath}?articles=dans-le-catalogue,inconnu`), fixture.env)).status, 404);
+    assert.deepEqual(fetches, [catalogUrl]);
+    assert.deepEqual(fixture.lookups, []);
+  });
+});
+
+test("catalog transport or schema failures leave historical endpoints available", async () => {
+  for (const badReply of [
+    () => { throw new Error("network unavailable"); },
+    () => Response.redirect("https://example.com/false-catalog"),
+    () => new Response("{}", { status: 200, headers: { "Content-Type": "text/html" } }),
+    () => json({ articles: [] }, 200, { "Content-Length": String(256 * 1024 + 1) }),
+    () => new Response(new Uint8Array(256 * 1024 + 1), { headers: { "Content-Type": "application/json" } }),
+    () => json({ articles: Array.from({ length: 251 }, (_, index) => article(`post-${index}`)) }),
+    ...[
+      [article("same-id"), article("same-id")],
+      [article(articleIds[0])],
+      [article("bad-title", { title: " " })],
+      [article("bad-content", { paragraphs: [" "] })],
+      [article("bad-date", { date: "2027-02-29" })],
+      [article("bad-category", { category: "x".repeat(81) })],
+      [article("extra-field", { unexpected: "value" })]
+    ].map(articles => () => json({ articles }))
+  ]) {
+    await withCatalog(badReply, (handler, fetches) => withoutCache(async () => {
+      const fixture = setup();
+      const unavailable = await handler.fetch(vote("nouvelle"), fixture.env);
+      assert.equal(unavailable.status, 503);
+      assert.deepEqual(await unavailable.json(), { error: "unavailable" });
+      assert.equal((await handler.fetch(request(`${basePath}?articles=nouvelle`), fixture.env)).status, 503);
+      assert.deepEqual(fixture.lookups, []);
+      assert.equal((await handler.fetch(request(), fixture.env)).status, 200);
+      assert.equal((await handler.fetch(request(`${basePath}?articles=${articleIds[0]}`), fixture.env)).status, 200);
+      assert.equal((await handler.fetch(vote(articleIds[0]), fixture.env)).status, 200);
+      assert.deepEqual(fetches, [catalogUrl]);
+      assert.deepEqual(fixture.lookups, [...articleIds, articleIds[0], articleIds[0]].map(id => `actu:${id}`));
+      assert.equal(fixture.historicalBindingReads(), 0);
+    }));
+  }
+});
+
 test("dedicated configuration defaults to OFF remotely and declares only its own SQLite binding", () => {
   const config = readFileSync(join(__dirname, "..", "wrangler.voix-actualites.toml"), "utf8");
   for (const section of ["vars", "env.staging.vars", "env.production.vars"]) {
@@ -279,7 +430,8 @@ test("dedicated configuration defaults to OFF remotely and declares only its own
     assert.match(body, /SOS_VOIX_ACTU_ENABLED\s*=\s*"false"/);
     assert.match(body, /SOS_VOIX_ACTU_DAILY_ARTICLE_LIMIT\s*=\s*"5000"/);
   }
-  assert.match(config, /account_id\s*=\s*"6158ade5330cdce40109547d13bd38f1"/);
+  assert.match(config, /^account_id\s*=\s*"[0-9a-f]{32}"/m);
+  assert.doesNotMatch(config, /account_id\s*=\s*"6158ade5330cdce40109547d13bd38f1"/);
   assert.match(config, /\[exports\.VoixActualitesCounter\][\s\S]*?storage\s*=\s*"sqlite"/);
   assert.doesNotMatch(config, /^\s*(script_name|remote)\s*=|^\[\[?(?:kv_namespaces|d1_databases|services|queues|triggers|migrations)\b/m);
 });

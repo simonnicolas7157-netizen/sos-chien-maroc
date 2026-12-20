@@ -16,6 +16,19 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const MAX_BODY_BYTES = 512;
 const READ_CACHE_SECONDS = 60;
 const MAX_DAILY_ARTICLE_VOICES = 5000;
+const ARTICLE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_ARTICLE_ID_LENGTH = 64;
+const MAX_BATCH_ARTICLES = 8;
+const MAX_BATCH_QUERY_LENGTH = 1600;
+const CATALOG_URL = "https://sos-chien-maroc.fr/actualites-voix.json";
+const LOCAL_CATALOG_URL = "http://127.0.0.1:8080/actualites-voix.json";
+const MAX_CATALOG_BYTES = 256 * 1024;
+const MAX_CATALOG_ARTICLES = 250;
+const CATALOG_CACHE_MS = 60_000;
+const CATALOG_FAILURE_CACHE_MS = 5_000;
+const CATALOG_TIMEOUT_MS = 3_000;
+const ARTICLE_FIELDS = new Set(["id", "title", "paragraphs", "category", "date"]);
+let catalogCache;
 
 function enabled(env) {
   return env?.SOS_VOIX_ACTU_ENABLED === "true";
@@ -51,7 +64,121 @@ function corsResponse(response, origin, env) {
 function articleFromPath(pathname) {
   if (!pathname.startsWith(`${BASE_PATH}/`)) return null;
   const id = pathname.slice(BASE_PATH.length + 1);
-  return ARTICLE_ALLOWLIST.has(id) ? id : null;
+  return validArticleId(id) ? id : null;
+}
+
+function validArticleId(id) {
+  return typeof id === "string" && id.length <= MAX_ARTICLE_ID_LENGTH && ARTICLE_ID.test(id);
+}
+
+function batchFromQuery(url) {
+  if (url.search.length > MAX_BATCH_QUERY_LENGTH) return null;
+  const entries = Array.from(url.searchParams);
+  if (entries.length !== 1 || entries[0][0] !== "articles") return null;
+  const ids = entries[0][1].split(",");
+  return ids.length <= MAX_BATCH_ARTICLES && ids.every(validArticleId) &&
+    new Set(ids).size === ids.length ? ids : null;
+}
+
+function validText(value, maxLength) {
+  return typeof value === "string" && value.length <= maxLength && value.trim().length > 0;
+}
+
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function catalogIds(catalog) {
+  if (!catalog || typeof catalog !== "object" || Array.isArray(catalog) ||
+      Object.keys(catalog).length !== 1 || !Array.isArray(catalog.articles) ||
+      catalog.articles.length > MAX_CATALOG_ARTICLES) {
+    throw new Error("invalid_catalog");
+  }
+  const ids = new Set();
+  for (const article of catalog.articles) {
+    if (!article || typeof article !== "object" || Array.isArray(article) ||
+        Object.keys(article).some(field => !ARTICLE_FIELDS.has(field)) ||
+        !validArticleId(article.id) || ARTICLE_ALLOWLIST.has(article.id) || ids.has(article.id) ||
+        !validText(article.title, 250) || !Array.isArray(article.paragraphs) ||
+        article.paragraphs.length < 1 || article.paragraphs.length > 30 ||
+        !article.paragraphs.every(paragraph => validText(paragraph, MAX_CATALOG_BYTES)) ||
+        (Object.hasOwn(article, "category") && !validText(article.category, 80)) ||
+        (Object.hasOwn(article, "date") && !validDate(article.date))) {
+      throw new Error("invalid_catalog");
+    }
+    ids.add(article.id);
+  }
+  return ids;
+}
+
+async function fetchCatalog(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      redirect: "manual", cache: "no-store", signal: controller.signal
+    });
+    const type = (response.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+    const length = response.headers.get("Content-Length");
+    if (!response.ok || response.redirected || !response.body || type !== "application/json" ||
+        (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_CATALOG_BYTES))) {
+      controller.abort();
+      throw new Error("invalid_catalog_response");
+    }
+
+    const reader = response.body.getReader();
+    const bytes = new Uint8Array(MAX_CATALOG_BYTES);
+    let used = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (used + value.byteLength > MAX_CATALOG_BYTES) {
+          controller.abort();
+          throw new Error("catalog_too_large");
+        }
+        bytes.set(value, used);
+        used += value.byteLength;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, used));
+    return catalogIds(JSON.parse(body));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function registeredArticles(ids, env) {
+  const dynamicIds = ids.filter(id => !ARTICLE_ALLOWLIST.has(id));
+  if (!dynamicIds.length) return true;
+
+  // Only local development can use a separate, fixed loopback source.
+  const startedAt = Date.now();
+  const local = env.SOS_VOIX_ACTU_ENV === "local";
+  if (local) {
+    const catalog = await fetchCatalog(LOCAL_CATALOG_URL);
+    return dynamicIds.every(id => catalog.has(id));
+  }
+
+  if (!catalogCache || catalogCache.expiresAt <= startedAt) {
+    let catalog;
+    try {
+      catalog = await fetchCatalog(CATALOG_URL);
+    } finally {
+      // Cache settled results only. I/O promises belong to their own request.
+      if (!catalogCache || catalogCache.startedAt <= startedAt) {
+        const ttl = catalog ? CATALOG_CACHE_MS : CATALOG_FAILURE_CACHE_MS;
+        catalogCache = { catalog, startedAt, expiresAt: Date.now() + ttl };
+      }
+    }
+    return dynamicIds.every(id => catalog.has(id));
+  }
+  if (!catalogCache.catalog) throw new Error("catalog_unavailable");
+  return dynamicIds.every(id => catalogCache.catalog.has(id));
 }
 
 class RequestError extends Error {
@@ -114,35 +241,64 @@ function articleStub(env, id) {
   return namespace.get(namespace.idFromName(`actu:${id}`));
 }
 
-async function readBatch(request, env, context) {
-  // One browser read for all four cards. Cache payloads without CORS headers,
-  // then attach the requesting origin at the edge; POSTs are never cached.
-  const cache = globalThis.caches?.default;
-  const cacheKey = new Request(`${new URL(request.url).origin}${BASE_PATH}`);
+async function readCached(cache, cacheKey) {
   if (cache) {
     try {
-      const cached = await cache.match(cacheKey);
-      if (cached) return cached;
+      return await cache.match(cacheKey);
     } catch { /* A cache failure must not invalidate an otherwise available read. */ }
   }
-  const entries = await Promise.all(ARTICLE_IDS.map(async (id) => {
-    const response = await articleStub(env, id).fetch(`https://voix-actualites.internal${BASE_PATH}/${id}`);
-    if (!response.ok) throw new Error("article_unavailable");
-    const result = await response.json();
-    if (result.key !== `actu:${id}` || !Number.isSafeInteger(result.total) || result.total < 0) {
-      throw new Error("invalid_article_count");
-    }
-    return [result.key, result.total];
-  }));
-  const response = jsonResponse({ counts: Object.fromEntries(entries) }, 200, {
-    "Cache-Control": `public, max-age=${READ_CACHE_SECONDS}`
-  });
+}
+
+async function cacheRead(cache, cacheKey, response, context) {
   if (cache) {
     const store = Promise.resolve().then(() => cache.put(cacheKey, response.clone())).catch(() => {});
     if (typeof context?.waitUntil === "function") context.waitUntil(store);
     else await store;
   }
-  return response;
+}
+
+function publicRead(body) {
+  return jsonResponse(body, 200, { "Cache-Control": `public, max-age=${READ_CACHE_SECONDS}` });
+}
+
+function validArticleCount(result, id) {
+  return result?.key === `actu:${id}` && Number.isSafeInteger(result.total) && result.total >= 0;
+}
+
+async function readArticle(env, id) {
+  const response = await articleStub(env, id).fetch(`https://voix-actualites.internal${BASE_PATH}/${id}`);
+  if (!response.ok) throw new Error("article_unavailable");
+  const result = await response.json();
+  if (!validArticleCount(result, id)) throw new Error("invalid_article_count");
+  return result;
+}
+
+async function readBatch(url, env, context, ids) {
+  const cache = globalThis.caches?.default;
+  if (!ids) {
+    // Preserve the single public snapshot for the original four cards.
+    const cacheKey = new Request(`${url.origin}${BASE_PATH}`);
+    const cached = await readCached(cache, cacheKey);
+    if (cached) return cached;
+    const entries = await Promise.all(ARTICLE_IDS.map(id => readArticle(env, id)));
+    const response = publicRead({ counts: Object.fromEntries(entries.map(({ key, total }) => [key, total])) });
+    await cacheRead(cache, cacheKey, response, context);
+    return response;
+  }
+
+  // Cache only registered article identities, independent of query grouping.
+  const entries = await Promise.all(ids.map(async id => {
+    const cacheKey = new Request(`${url.origin}${BASE_PATH}/${id}`);
+    const cached = await readCached(cache, cacheKey);
+    if (cached) {
+      const result = await cached.json().catch(() => null);
+      if (validArticleCount(result, id)) return result;
+    }
+    const result = await readArticle(env, id);
+    await cacheRead(cache, cacheKey, publicRead(result), context);
+    return result;
+  }));
+  return jsonResponse({ counts: Object.fromEntries(entries.map(({ key, total }) => [key, total])) });
 }
 
 export default {
@@ -150,12 +306,16 @@ export default {
     const origin = request.headers.get("Origin");
     const respond = (response) => corsResponse(response, origin, env);
     const url = new URL(request.url);
-    const article = articleFromPath(url.pathname);
     const batch = url.pathname === BASE_PATH;
+    const ids = batch && url.search ? batchFromQuery(url) : null;
+    const article = articleFromPath(url.pathname);
 
     // Unknown paths/IDs are rejected before looking up an object. This also
     // prevents arbitrary names from creating an unbounded number of DOs.
-    if ((!batch && !article) || url.search) return respond(jsonResponse({ error: "not_found" }, 404));
+    if ((!batch && (!article || (request.method !== "POST" && request.method !== "OPTIONS" &&
+        !ARTICLE_ALLOWLIST.has(article)))) || (url.search && !ids)) {
+      return respond(jsonResponse({ error: "not_found" }, 404));
+    }
     if ((origin && !originAllowed(origin, env)) ||
         (request.method !== "GET" && !originAllowed(origin, env))) {
       return respond(jsonResponse({ error: "origin_not_allowed" }, 403));
@@ -170,8 +330,12 @@ export default {
         typeof env.SOS_VOIX_ACTU_COUNTERS?.get !== "function") return respond(unavailable());
 
     try {
-      if (batch) return respond(await readBatch(request, env, context));
+      if (batch) {
+        if (ids && !await registeredArticles(ids, env)) throw new RequestError(404, "not_found");
+        return respond(await readBatch(url, env, context, ids));
+      }
       const operation = await operationFromRequest(request);
+      if (!await registeredArticles([article], env)) throw new RequestError(404, "not_found");
       const response = await articleStub(env, article).fetch(`https://voix-actualites.internal${BASE_PATH}/${article}`, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=UTF-8" },

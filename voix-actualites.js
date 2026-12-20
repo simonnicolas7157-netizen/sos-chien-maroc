@@ -13,10 +13,20 @@
   ]);
   const storagePrefix = "SOS_VOIX_ACTU:v1:";
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const articleIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const catalogPath = "/actualites-voix.json";
+  const catalogMaxBytes = 256 * 1024;
+  const catalogMaxArticles = 250;
+  const catalogFields = new Set(["id", "title", "paragraphs", "category", "date"]);
+  const readBatchSize = 8;
   const widgets = new Map();
   const records = new Map();
   const counts = new Map();
   const busy = new Set();
+  const catalogCards = [];
+  const catalogReady = new Set();
+  const catalogReads = new Set();
+  const visibleCatalogWidgets = new Set();
   const format = new Intl.NumberFormat("fr-FR");
   let list;
   let section;
@@ -27,6 +37,9 @@
   let intersects = false;
   let visibilityObserver;
   let cardsObserver;
+  let catalogObserver;
+  let catalogStarted = false;
+  let catalogReading = false;
 
   function endpoint() {
     const origin = window.location.origin;
@@ -68,6 +81,10 @@
     catch { /* Never retry the POST just because persistence in the browser failed. */ }
   }
 
+  function canVote(entry) {
+    return entry.fromCatalog ? !catalogObserver || catalogReady.has(entry.key) : available;
+  }
+
   function render(key) {
     const widget = widgets.get(key);
     if (!widget) return;
@@ -77,9 +94,9 @@
     }
     widget.count.textContent = counts.has(key)
       ? `${format.format(counts.get(key))} voix`
-      : circuitOpen ? "Indisponible" : "Chargement…";
+      : circuitOpen ? "Indisponible" : widget.entry.fromCatalog && !catalogObserver ? "" : "Chargement…";
     const confirmed = record?.status === "confirmed";
-    widget.button.disabled = circuitOpen || !available || confirmed || busy.has(key);
+    widget.button.disabled = circuitOpen || !canVote(widget.entry) || confirmed || busy.has(key);
     widget.button.setAttribute("aria-pressed", String(confirmed));
     if (busy.has(key)) {
       widget.button.setAttribute("aria-busy", "true");
@@ -99,28 +116,23 @@
     circuitOpen = true;
     available = false;
     visibilityObserver?.disconnect();
+    catalogObserver?.disconnect();
+    visibleCatalogWidgets.clear();
     widgets.forEach((_widget, key) => render(key));
   }
 
-  async function request(path, method = "GET", body) {
-    const base = endpoint();
-    if (!base) throw new Error("Unavailable article endpoint");
+  async function requestJSON(url, options, decode = response => response.json()) {
     const controller = new AbortController();
     let timer;
     try {
       // The timeout is one-shot. It also bounds a non-cooperative response body.
       return await Promise.race([
         (async () => {
-          const response = await fetch(base + "/v1/voix-actualites" + path, {
-            method, credentials: "omit", referrerPolicy: "no-referrer",
-            cache: method === "GET" ? "default" : "no-store", signal: controller.signal,
-            ...(body === undefined ? {} : {
-              headers: { "Content-Type": "text/plain;charset=UTF-8" },
-              body: JSON.stringify(body)
-            })
+          const response = await fetch(url, {
+            credentials: "omit", referrerPolicy: "no-referrer", ...options, signal: controller.signal
           });
           if (!response.ok) throw new Error("Article service unavailable");
-          return response.json();
+          return decode(response);
         })(),
         new Promise((_resolve, reject) => {
           timer = window.setTimeout(() => {
@@ -132,12 +144,122 @@
     } finally { window.clearTimeout(timer); }
   }
 
+  async function request(path, method = "GET", body) {
+    const base = endpoint();
+    if (!base) throw new Error("Article counter unavailable");
+    return requestJSON(base + "/v1/voix-actualites" + path, {
+      method,
+      cache: method === "GET" ? "default" : "no-store",
+      ...(body === undefined ? {} : {
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify(body)
+      })
+    });
+  }
+
+  function acceptsText(value, maxLength) {
+    return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
+  }
+
+  function acceptsDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  function validateCatalog(payload) {
+    if (!Array.isArray(payload?.articles) || Object.keys(payload).length !== 1 ||
+        payload.articles.length > catalogMaxArticles) {
+      throw new Error("Invalid article catalog");
+    }
+    const ids = new Set(registry.map(entry => entry.id));
+    return payload.articles.map(article => {
+      if (!article || typeof article !== "object" || Object.keys(article).some(field => !catalogFields.has(field)) ||
+          typeof article.id !== "string" || article.id.length > 64 || !articleIdPattern.test(article.id) ||
+          ids.has(article.id) || !acceptsText(article.title, 250) ||
+          !Array.isArray(article.paragraphs) || article.paragraphs.length < 1 || article.paragraphs.length > 30 ||
+          !article.paragraphs.every(paragraph => acceptsText(paragraph, catalogMaxBytes)) ||
+          (article.category !== undefined && !acceptsText(article.category, 80)) ||
+          (article.date !== undefined && !acceptsDate(article.date))) {
+        throw new Error("Invalid catalog entry");
+      }
+      ids.add(article.id);
+      return { id: article.id, key: "actu:" + article.id, fromCatalog: true,
+        title: article.title, paragraphs: article.paragraphs, category: article.category, date: article.date };
+    });
+  }
+
+  async function decodeCatalog(response) {
+    const type = (response.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+    const length = response.headers.get("Content-Length");
+    if (response.redirected || !response.body || type !== "application/json" ||
+        (length !== null && (!/^\d+$/.test(length) || Number(length) > catalogMaxBytes))) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error("Article catalog unavailable");
+    }
+    const bytes = new Uint8Array(catalogMaxBytes);
+    const reader = response.body.getReader();
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.byteLength > catalogMaxBytes - size) {
+          void reader.cancel().catch(() => {});
+          throw new Error("Article catalog too large");
+        }
+        bytes.set(value, size);
+        size += value.byteLength;
+      }
+    } finally { reader.releaseLock(); }
+    return validateCatalog(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size))));
+  }
+
+  async function loadCatalog() {
+    if (catalogStarted) return;
+    catalogStarted = true;
+    try {
+      const entries = await requestJSON(window.location.origin + catalogPath,
+        { method: "GET", mode: "same-origin", redirect: "error" }, decodeCatalog);
+      catalogCards.push(...entries.map(createCatalogCard));
+      mountCatalogCards();
+    } catch { /* The historical Actualités can still be read when the optional catalog is unavailable. */ }
+  }
+
+  async function readVisibleCatalog() {
+    if (catalogReading || circuitOpen || document.visibilityState === "hidden" || section.hidden) return;
+    catalogReading = true;
+    try {
+      while (!circuitOpen && document.visibilityState !== "hidden" && !section.hidden) {
+        const entries = Array.from(visibleCatalogWidgets).filter(key => !catalogReads.has(key))
+          .slice(0, readBatchSize).map(key => widgets.get(key)?.entry).filter(Boolean);
+        if (!entries.length) return;
+        for (const entry of entries) {
+          catalogReads.add(entry.key);
+          visibleCatalogWidgets.delete(entry.key);
+          catalogObserver.unobserve(widgets.get(entry.key).root);
+        }
+        const snapshot = await request("?articles=" + entries.map(entry => entry.id).join(","));
+        if (circuitOpen) return;
+        if (!snapshot?.counts || entries.some(entry => !validCount(snapshot.counts[entry.key]))) {
+          throw new Error("Invalid article counters");
+        }
+        for (const entry of entries) {
+          counts.set(entry.key, Math.max(counts.get(entry.key) || 0, snapshot.counts[entry.key]));
+          catalogReady.add(entry.key);
+          render(entry.key);
+        }
+      }
+    } catch { stopRequests(); }
+    finally { catalogReading = false; }
+  }
+
   async function readOnce() {
-    if (readStarted || circuitOpen || !widgets.size || section.hidden) return;
+    if (readStarted || circuitOpen || !registry.some(entry => widgets.has(entry.key)) || section.hidden) return;
     readStarted = true;
-    visibilityObserver?.disconnect();
     try {
       const snapshot = await request("");
+      if (circuitOpen) return;
       if (!snapshot?.counts || registry.some(entry => !validCount(snapshot.counts[entry.key]))) {
         throw new Error("Invalid article counters");
       }
@@ -149,11 +271,15 @@
 
   function maybeRead() {
     if (document.visibilityState === "hidden" || !section || section.hidden) return;
-    if (visibilityObserver ? intersects : window.location.hash === "#actualites") void readOnce();
+    if (visibilityObserver ? intersects : window.location.hash === "#actualites") {
+      void loadCatalog();
+      void readOnce();
+      void readVisibleCatalog();
+    }
   }
 
   async function submit(entry) {
-    if (!available || circuitOpen || busy.has(entry.key)) return;
+    if (!canVote(entry) || circuitOpen || busy.has(entry.key)) return;
     busy.add(entry.key);
     render(entry.key);
     async function register() {
@@ -209,14 +335,57 @@
     const notice = element("p", "data-voix-actu-notice", "Compteur indicatif propre à cette publication.");
     root.append(count, button, status, notice);
     body.append(root);
-    widgets.set(entry.key, { root, count, button, status, body });
+    widgets.set(entry.key, { root, count, button, status, body, entry });
     render(entry.key);
+    if (entry.fromCatalog && !circuitOpen) catalogObserver?.observe(root);
+  }
+
+  function createCatalogCard(entry) {
+    const card = element("article", "data-voix-actu-article");
+    card.setAttribute("data-voix-actu-article", entry.id);
+    card.className = "news-card";
+    const body = document.createElement("div");
+    body.className = "news-card__body";
+    if (entry.category || entry.date) {
+      const meta = document.createElement("div");
+      meta.className = "news-card__meta";
+      if (entry.date) {
+        const time = document.createElement("time");
+        time.setAttribute("datetime", entry.date);
+        time.textContent = entry.date;
+        meta.append(time);
+      }
+      if (entry.category) {
+        const category = document.createElement("span");
+        category.className = "news-category";
+        category.textContent = entry.category;
+        meta.append(category);
+      }
+      body.append(meta);
+    }
+    const title = document.createElement("h3");
+    title.textContent = entry.title;
+    body.append(title);
+    for (const text of entry.paragraphs) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "news-card__text";
+      paragraph.textContent = text;
+      body.append(paragraph);
+    }
+    mount(entry, body);
+    card.append(body);
+    return card;
+  }
+
+  function mountCatalogCards() {
+    if (catalogCards.some(card => card.parentElement !== list)) list.prepend(...catalogCards);
   }
 
   function mountCards() {
     const matches = new Map(registry.map(entry => [entry.key, []]));
     for (const card of Array.from(list.children)) {
-      if (card.tagName !== "ARTICLE" || !card.classList.contains("news-card")) continue;
+      if (card.tagName !== "ARTICLE" || !card.classList.contains("news-card") ||
+          card.getAttribute("data-voix-actu-article") !== null) continue;
       const body = card.querySelector(".news-card__body");
       const title = body?.querySelector("h3");
       const entry = registry.find(item => item.title === title?.textContent?.trim());
@@ -231,6 +400,7 @@
       }
       if (bodies.length === 1 && !widgets.has(entry.key)) mount(entry, bodies[0]);
     });
+    mountCatalogCards();
     maybeRead();
   }
 
@@ -247,6 +417,15 @@
           maybeRead();
         });
         visibilityObserver.observe(section);
+        catalogObserver = new window.IntersectionObserver(entries => {
+          for (const entry of entries) {
+            const key = entry.target.getAttribute("data-voix-actu");
+            if (widgets.get(key)?.root !== entry.target || catalogReads.has(key)) continue;
+            if (entry.isIntersecting) visibleCatalogWidgets.add(key);
+            else visibleCatalogWidgets.delete(key);
+          }
+          maybeRead();
+        });
       }
       if (typeof window.MutationObserver === "function") {
         cardsObserver = new window.MutationObserver(mountCards);
@@ -256,13 +435,14 @@
       window.addEventListener("hashchange", maybeRead);
       document.addEventListener("visibilitychange", maybeRead);
       window.addEventListener("storage", event => {
-        const entry = registry.find(item => storagePrefix + item.key === event.key);
-        if (!entry || !event.newValue) return;
+        if (typeof event.key !== "string" || !event.key.startsWith(storagePrefix) || !event.newValue) return;
+        const key = event.key.slice(storagePrefix.length);
+        if (!widgets.has(key)) return;
         try {
           const record = JSON.parse(event.newValue);
           if (validRecord(record)) {
-            if (records.get(entry.key)?.status !== "confirmed") records.set(entry.key, record);
-            render(entry.key);
+            if (records.get(key)?.status !== "confirmed") records.set(key, record);
+            render(key);
           }
         } catch { /* Ignore malformed events; they never cause a request. */ }
       });

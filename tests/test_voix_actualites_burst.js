@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { createServer } = require("node:http");
 const { performance } = require("node:perf_hooks");
 const test = require("node:test");
 
@@ -8,6 +9,7 @@ const test = require("node:test");
 // environment variable is accidentally set to a deployed service.
 const target = process.env.SOS_VOIX_ACTU_TEST_URL;
 const quotaTarget = process.env.SOS_VOIX_ACTU_QUOTA_TEST_URL;
+const catalogTest = process.env.SOS_VOIX_ACTU_TEST_CATALOG === "true";
 const restart = process.env.SOS_VOIX_ACTU_TEST_RESTART === "true";
 const origin = "http://127.0.0.1:8080";
 const basePath = "/v1/voix-actualites";
@@ -99,6 +101,52 @@ test("real local SQLite: admission cap rejects writes and preserves accepted rep
   const other = await post(quotaTarget, ids[1], operation(9999));
   assert.equal(other.status, 200);
   assert.equal(other.receipt.total, 1);
+});
+
+test("real local SQLite: new publications are admitted without a Worker restart", { skip: !target || !catalogTest || restart }, async (t) => {
+  const first = "integration-actualite-a";
+  const second = "integration-actualite-b";
+  const catalog = { articles: [] };
+  const fixture = createServer((request, response) => {
+    if (request.method !== "GET" || request.url !== "/actualites-voix.json") {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    response.end(JSON.stringify(catalog));
+  });
+  await new Promise((resolve, reject) => {
+    fixture.once("error", reject);
+    fixture.listen(8080, "127.0.0.1", resolve);
+  });
+  t.after(() => new Promise(resolve => fixture.close(resolve)));
+
+  const read = async (...articles) => {
+    const response = await fetch(localUrl(target) + basePath + "?articles=" + articles.join(","), {
+      headers: { Origin: origin },
+      signal: AbortSignal.timeout(15000)
+    });
+    return { status: response.status, receipt: await response.json() };
+  };
+
+  assert.equal((await read(first)).status, 404);
+  assert.equal((await post(target, first, operation(21000))).status, 404);
+  catalog.articles.push({ id: first, title: "Première publication", paragraphs: ["Texte publié"] });
+  const vote = await post(target, first, operation(21000));
+  assert.equal(vote.status, 200);
+  assert.deepEqual(vote.receipt, { key: `actu:${first}`, total: 1 });
+
+  catalog.articles[0].title = "Titre corrigé";
+  catalog.articles.push({ id: second, title: "Autre publication", paragraphs: ["Un autre texte"] });
+  assert.deepEqual(await read(first, second), {
+    status: 200, receipt: { counts: { [`actu:${first}`]: 1, [`actu:${second}`]: 0 } }
+  });
+  const duplicate = await post(target, first, operation(21000));
+  assert.equal(duplicate.status, 200);
+  assert.deepEqual(duplicate.receipt, vote.receipt);
+  const independentVote = await post(target, second, operation(21000));
+  assert.equal(independentVote.status, 200);
+  assert.deepEqual(independentVote.receipt, { key: `actu:${second}`, total: 1 });
 });
 
 test("real local SQLite: receipts and deduplication survive runtime restart", { skip: !target || !restart }, async () => {

@@ -2,11 +2,13 @@
 # No remote command is authorized by this file; local verification only for now.
 name = "sos-voix-actualites"
 main = "voix-actualites.worker.js"
-account_id = "6158ade5330cdce40109547d13bd38f1"
+# Deliberately unconfigured until a separate Cloudflare account is verified.
+account_id = "00000000000000000000000000000000"
 # Keep all environments on the date supported by the installed Wrangler 4.148.0
 # workerd binary used by the local verification (no runtime update/download).
 compatibility_date = "2026-10-13"
-workers_dev = true
+workers_dev = false
+preview_urls = false
 send_metrics = false
 
 # Workers Free: 100k requests/day are SHARED by the account, 10ms CPU/invocation.
@@ -27,7 +29,8 @@ storage = "sqlite"
 
 [env.staging]
 name = "sos-voix-actualites-staging"
-workers_dev = true
+workers_dev = false
+preview_urls = false
 
 [env.staging.vars]
 SOS_VOIX_ACTU_ENABLED = "false"
@@ -40,7 +43,8 @@ class_name = "VoixActualitesCounter"
 
 [env.production]
 name = "sos-voix-actualites"
-workers_dev = true
+workers_dev = false
+preview_urls = false
 
 [env.production.vars]
 SOS_VOIX_ACTU_ENABLED = "false"
@@ -55,6 +59,7 @@ class_name = "VoixActualitesCounter"
 [env.local]
 name = "sos-voix-actualites-local"
 workers_dev = false
+preview_urls = false
 
 [env.local.vars]
 SOS_VOIX_ACTU_ENABLED = "true"

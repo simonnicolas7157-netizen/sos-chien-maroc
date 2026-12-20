@@ -61,6 +61,13 @@ class Element {
     }
   }
   appendChild(node) { this.append(node); return node; }
+  prepend(...nodes) {
+    for (const node of nodes) {
+      if (node.parentElement) node.remove();
+      node.parentElement = this;
+    }
+    this.children.unshift(...nodes);
+  }
   remove() {
     if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((node) => node !== this);
     this.parentElement = null;
@@ -102,7 +109,7 @@ class Element {
 
 async function flush() { await new Promise((resolve) => setImmediate(resolve)); }
 
-function setup({ hidden = true, hash = "#accueil", origin = "https://sos-chien-maroc.fr", fetchImpl, stored = [], storageBlocked = false, intersection = true, titles = ARTICLES.map((item) => item.title) } = {}) {
+function setup({ hidden = true, hash = "#accueil", origin = "https://sos-chien-maroc.fr", fetchImpl, stored = [], storageBlocked = false, intersection = true, titles = ARTICLES.map((item) => item.title), catalog = { articles: [] }, catalogFetch } = {}) {
   const html = new Element("html");
   const body = new Element("body");
   html.append(body);
@@ -143,10 +150,10 @@ function setup({ hidden = true, hash = "#accueil", origin = "https://sos-chien-m
   const cardsObservers = [];
   const locks = [];
   class IntersectionObserver {
-    constructor(callback) { this.callback = callback; this.disconnected = false; observers.push(this); }
-    observe(target) { this.target = target; }
-    disconnect() { this.disconnected = true; }
-    unobserve() {}
+    constructor(callback) { this.callback = callback; this.targets = new Set(); observers.push(this); }
+    observe(target) { this.targets.add(target); }
+    disconnect() { this.targets.clear(); }
+    unobserve(target) { this.targets.delete(target); }
   }
   class MutationObserver {
     constructor(callback) { this.callback = callback; cardsObservers.push(this); }
@@ -163,21 +170,33 @@ function setup({ hidden = true, hash = "#accueil", origin = "https://sos-chien-m
     ...(intersection ? { IntersectionObserver } : {})
   };
   const requests = [];
+  const catalogRequests = [];
   const defaultCounts = Object.fromEntries(ARTICLES.map(({ id }, index) => ["actu:" + id, 100 + index]));
+  const publishedCounts = Object.fromEntries((Array.isArray(catalog?.articles) ? catalog.articles : [])
+    .map((article, index) => ["actu:" + article?.id, 200 + index]));
   const context = vm.createContext({
     window, document, navigator: { locks: { request: async (key, _options, callback) => { locks.push(key); return callback(); } } },
-    URL, Intl, Date, Uint8Array, AbortController,
+    URL, Intl, Date, Uint8Array, TextDecoder, AbortController,
     MutationObserver, ...(intersection ? { IntersectionObserver } : {}),
     setTimeout: window.setTimeout, clearTimeout: window.clearTimeout,
-    fetch: async (url, options) => {
-      const request = { url: String(url), options }; requests.push(request);
+    fetch: async (url, options = {}) => {
+      const request = { url: String(url), options };
+      const requestedUrl = new URL(request.url, origin);
+      if (requestedUrl.href === origin + "/actualites-voix.json") {
+        catalogRequests.push(request);
+        if (catalogFetch) return catalogFetch(request);
+        return new Response(JSON.stringify(catalog), { headers: { "content-type": "application/json" } });
+      }
+      requests.push(request);
       if (fetchImpl) return fetchImpl(request, { values, storageAccesses });
       if (String(url) === "https://compteur-sos.soschienmaroc.workers.dev") {
         return { ok: true, status: 200, json: async () => ({ total: options.method === "GET" ? 41 : 42 }) };
       }
+      const requestedIds = requestedUrl.searchParams.get("articles");
+      const counts = requestedIds ? Object.fromEntries(requestedIds.split(",").map((id) => ["actu:" + id, publishedCounts["actu:" + id]])) : defaultCounts;
       return { ok: true, status: 200, json: async () => options.method === "POST"
         ? { key: "actu:" + String(url).split("/").at(-1), total: 999 }
-        : { counts: defaultCounts } };
+        : { counts } };
     }
   });
   function installVoix() { vm.runInContext(readFileSync(join(ROOT, "voix-actualites.js"), "utf8"), context); }
@@ -187,9 +206,15 @@ function setup({ hidden = true, hash = "#accueil", origin = "https://sos-chien-m
   }
   async function showNews() {
     news.hidden = false; window.location.hash = "actualites";
-    for (const observer of observers) if (!observer.disconnected) observer.callback([{ target: news, isIntersecting: true }], observer);
+    notifyIntersection([news]);
     for (const callback of listeners.get("hashchange") || []) callback({ type: "hashchange" });
     await flush();
+  }
+  function notifyIntersection(targets, isIntersecting = true) {
+    for (const observer of observers) {
+      const entries = targets.filter((target) => observer.targets.has(target)).map((target) => ({ target, isIntersecting }));
+      if (entries.length) observer.callback(entries, observer);
+    }
   }
   async function click(node) {
     if (!node.disabled) for (const callback of node.listeners.get("click") || []) callback({ type: "click", target: node, currentTarget: node, preventDefault() {} });
@@ -197,11 +222,12 @@ function setup({ hidden = true, hash = "#accueil", origin = "https://sos-chien-m
   }
   function widget(id) { return list.querySelector('[data-voix-actu="actu:' + id + '"]'); }
   function button(id) { return widget(id)?.querySelector("[data-voix-actu-button]"); }
+  function article(id) { return list.querySelector('[data-voix-actu-article="' + id + '"]'); }
   function expireTimers() { for (const [id, timer] of [...timers]) { timers.delete(id); timer.callback(); } }
   function dispatch(type, data) { for (const callback of listeners.get(type) || []) callback(data); }
   function dispatchDocument(type, data) { for (const callback of documentListeners.get(type) || []) callback(data); }
   function notifyCardsChanged() { for (const observer of cardsObservers) observer.callback([{ type: "childList", target: list }], observer); }
-  return { context, document, window, list, news, support, values, storageAccesses, requests, timers, observers, cardsObservers, locks, defaultCounts, installVoix, installSupport, showNews, click, widget, button, expireTimers, dispatch, dispatchDocument, notifyCardsChanged };
+  return { context, document, window, list, news, support, values, storageAccesses, requests, catalogRequests, timers, observers, cardsObservers, locks, defaultCounts, installVoix, installSupport, showNews, click, widget, button, article, expireTimers, dispatch, dispatchDocument, notifyCardsChanged, notifyIntersection };
 }
 
 module.exports = { ROOT, ARTICLES, Element, flush, setup };
