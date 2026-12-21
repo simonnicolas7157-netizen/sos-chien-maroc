@@ -8,7 +8,9 @@ const test = require("node:test");
 const source = readFileSync(join(__dirname, "..", "voix-actualites.worker.js"), "utf8");
 const worker = import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 const basePath = "/v1/voix-actualites";
-const articleIds = ["mobilisation-trocadero", "verifier-appel-aide", "verifier-beneficiaire", "adoption-responsable"];
+const spaId = "appel-spa-maroc-17-dec-2026";
+const historicalArticleIds = ["mobilisation-trocadero", "verifier-appel-aide", "verifier-beneficiaire", "adoption-responsable"];
+const articleIds = [spaId, ...historicalArticleIds];
 const origin = "https://sos-chien-maroc.fr";
 const wwwOrigin = "https://www.sos-chien-maroc.fr";
 const catalogUrl = `${origin}/actualites-voix.json`;
@@ -93,7 +95,7 @@ async function withCatalog(reply, run) {
 
 // These tests exercise HTTP admission and binding isolation. SQLite concurrency
 // and durable replay are tested separately against wrangler dev --local.
-test("batch read uses exactly the four dedicated article identities and preserves CORS", async () => withoutCache(async () => {
+test("batch read uses exactly the five dedicated article identities and preserves CORS", async () => withoutCache(async () => {
   const { default: handler } = await worker;
   const fixture = setup();
   for (const allowedOrigin of [origin, wwwOrigin]) {
@@ -106,6 +108,24 @@ test("batch read uses exactly the four dedicated article identities and preserve
   }
   assert.deepEqual(fixture.lookups, [...articleIds, ...articleIds].map(id => `actu:${id}`));
   assert.ok(fixture.calls.every(({ key, request: internal }) => internal.method === "GET" && new URL(internal.url).pathname === `${basePath}/${key.slice(5)}`));
+  assert.equal(fixture.historicalBindingReads(), 0);
+}));
+
+test("a SPA vote routes only to its Durable Object and preserves each historical count", async () => withoutCache(async () => {
+  const { default: handler } = await worker;
+  const spaKey = `actu:${spaId}`;
+  const totals = new Map([[spaKey, 0], ...historicalArticleIds.map((id, index) => [`actu:${id}`, (index + 1) * 10])]);
+  const fixture = setup((key, internal) => {
+    if (internal.method === "POST") totals.set(key, totals.get(key) + 1);
+    return json({ key, total: totals.get(key) });
+  });
+  const before = await (await handler.fetch(request(), fixture.env)).json();
+
+  const result = await handler.fetch(vote(spaId), fixture.env);
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), { key: spaKey, total: 1 });
+  assert.deepEqual(fixture.calls.filter(({ request: internal }) => internal.method === "POST").map(({ key }) => key), [spaKey]);
+  assert.deepEqual(await (await handler.fetch(request(), fixture.env)).json(), { counts: { ...before.counts, [spaKey]: 1 } });
   assert.equal(fixture.historicalBindingReads(), 0);
 }));
 
@@ -255,7 +275,10 @@ test("the article quota response remains an uncached 429 with Retry-After", asyn
 test("edge cache stores no CORS origin and each response uses its requesting origin", async () => {
   const { default: handler } = await worker;
   const previous = Object.getOwnPropertyDescriptor(globalThis, "caches");
-  const entries = new Map();
+  const oldSnapshot = `https://voix-module.example${basePath}`;
+  const releaseSnapshot = `${oldSnapshot}?snapshot=20261217`;
+  const oldCounts = Object.fromEntries(historicalArticleIds.map(id => [`actu:${id}`, 11]));
+  const entries = new Map([[oldSnapshot, json({ counts: oldCounts })]]);
   const pending = [];
   const cache = {
     async match(key) { return entries.get(key.url)?.clone(); },
@@ -266,12 +289,13 @@ test("edge cache stores no CORS origin and each response uses its requesting ori
     const fixture = setup();
     const first = await handler.fetch(request(), fixture.env, { waitUntil(task) { pending.push(task); } });
     assert.equal(first.status, 200);
+    assert.deepEqual(await first.json(), { counts: Object.fromEntries(articleIds.map((id, index) => [`actu:${id}`, index + 11])) });
     await Promise.all(pending);
-    assert.equal(entries.size, 1);
-    assert.equal([...entries.values()][0].headers.get("access-control-allow-origin"), null);
+    assert.deepEqual([...entries.keys()], [oldSnapshot, releaseSnapshot]);
+    assert.equal(entries.get(releaseSnapshot).headers.get("access-control-allow-origin"), null);
     const second = await handler.fetch(request(basePath, "GET", { origin: wwwOrigin }), fixture.env);
     assert.equal(second.headers.get("access-control-allow-origin"), wwwOrigin);
-    assert.equal(fixture.lookups.length, 4);
+    assert.equal(fixture.lookups.length, 5);
     fixture.env.SOS_VOIX_ACTU_ENABLED = "false";
     assert.equal((await handler.fetch(request(), fixture.env)).status, 503);
   } finally {
@@ -291,7 +315,7 @@ test("optional cache failures do not turn an available read into an outage", asy
       Object.defineProperty(globalThis, "caches", { configurable: true, writable: true, value: { default: cache } });
       const fixture = setup();
       assert.equal((await handler.fetch(request(), fixture.env)).status, 200);
-      assert.equal(fixture.lookups.length, 4);
+      assert.equal(fixture.lookups.length, 5);
     }
   } finally {
     if (previous) Object.defineProperty(globalThis, "caches", previous);

@@ -5,35 +5,58 @@ const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = require("node:test");
+const { runInNewContext } = require("node:vm");
 const { ROOT, ARTICLES, flush, setup } = require("./voix_actualites_harness.js");
 
 const BASE = "be484017e319dd15f39968abf824808481ed0c39";
 const LEGACY = "https://compteur-sos.soschienmaroc.workers.dev";
 const ARTICLE_API = "https://sos-voix-actualites.balistoss57.workers.dev";
+const SPA_IMAGE = "images/actu-spa-maroc-17-dec-2026.jpg";
 const normalise = (value) => String(value).replace(/\r\n/g, "\n");
 const current = (path) => normalise(readFileSync(join(ROOT, path), "utf8"));
 const original = (path) => normalise(execFileSync("git", ["show", BASE + ":" + path], { cwd: ROOT, encoding: "utf8" }));
 const snapshot = (node) => ({ text: node.textContent, disabled: node.disabled, attributes: { ...node.attributes }, events: [...node.listeners].map(([key, handlers]) => [key, [...handlers]]) });
 
 test("all frozen paths remain unchanged against the audited Git commit", () => {
-  const frozen = ["worker.js", "wrangler.toml", "app.js", "styles.css", "navigation-bootstrap.js", ".github/workflows/static.yml", "CNAME", "robots.txt", "sitemap.xml", "assets", "images", "docs", "tools/process_petition_export.py"];
+  const frozen = ["worker.js", "wrangler.toml", "styles.css", "navigation-bootstrap.js", ".github/workflows/static.yml", "CNAME", "robots.txt", "sitemap.xml", "assets", "images", "docs", "tools/process_petition_export.py", `:(exclude,literal)${SPA_IMAGE}`];
   const diff = execFileSync("git", ["diff", "--exit-code", BASE, "--", ...frozen], { cwd: ROOT, encoding: "utf8" });
   assert.equal(diff, "");
   const untracked = execFileSync("git", ["ls-files", "--others", "--exclude-standard", "--", ...frozen], { cwd: ROOT, encoding: "utf8" });
   assert.equal(untracked, "");
 });
 
-test("index changes consist exactly of two dedicated tags and the additional CSP origin", () => {
+test("the only app.js edit is the new SPA data object before all existing news", () => {
+  const before = original("app.js");
+  const after = current("app.js");
+  const marker = "const ACTUALITES = [\n";
+  const dataStart = before.indexOf(marker) + marker.length;
+  assert.equal(after.slice(0, dataStart), before.slice(0, dataStart));
+  const existingPosts = before.slice(dataStart, before.indexOf("\n];", dataStart));
+  const existingStart = after.indexOf(existingPosts, dataStart);
+  assert.ok(existingStart > dataStart);
+  const inserted = after.slice(dataStart, existingStart);
+  const entries = runInNewContext(`[${inserted}]`);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].titre, ARTICLES[0].title);
+  assert.equal(entries[0].date, "2026-12-17");
+  assert.equal(entries[0].image, `./${SPA_IMAGE}`);
+  assert.equal(after.slice(0, dataStart) + after.slice(existingStart), before);
+});
+
+test("index changes consist exactly of the dedicated tags, CSP origin and approved script versions", () => {
   const html = current("index.html");
   const css = html.match(/^.*<link\b[^>]*href="\.\/voix-actualites\.css[^\"]*"[^>]*>\n/gm) || [];
   const script = html.match(/^.*<script\b[^>]*src="\.\/voix-actualites\.js[^\"]*"[^>]*><\/script>\n/gm) || [];
   assert.equal(css.length, 1);
   assert.equal(script.length, 1);
   assert.match(script[0], /\bdefer\b/);
+  assert.match(script[0], /src="\.\/voix-actualites\.js\?v=20261217-spa"/);
+  assert.match(html, /src="\.\/app\.js\?v=20261217-spa"/);
   assert.ok(html.indexOf('src="./app.js?') < html.indexOf('src="./voix-actualites.js?'));
   const sources = html.match(/connect-src\s+([^;]+);/)[1].split(/\s+/);
   assert.deepEqual(sources, ["'self'", LEGACY, ARTICLE_API]);
-  const restored = html.replace(css[0], "").replace(script[0], "").replace(" " + ARTICLE_API + ";", ";");
+  const restored = html.replace(css[0], "").replace(script[0], "").replace(" " + ARTICLE_API + ";", ";")
+    .replace('./app.js?v=20261217-spa"', './app.js?v=20261216-1911"');
   assert.equal(restored, original("index.html"));
 });
 
@@ -93,7 +116,7 @@ test("front registry matches the backend allowlist and contains permanent distin
   const workerSource = current("voix-actualites.worker.js") + "\nexport { ARTICLE_IDS };\n";
   const backend = await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"));
   assert.deepEqual(Array.from(registry, ({ id }) => id), Array.from(backend.ARTICLE_IDS));
-  assert.equal(new Set(Array.from(registry, ({ key }) => key)).size, 4);
+  assert.equal(new Set(Array.from(registry, ({ key }) => key)).size, 5);
   assert.ok(Object.isFrozen(registry));
   for (const entry of registry) {
     assert.equal(entry.key, "actu:" + entry.id);

@@ -7,6 +7,30 @@ const SUPPORT_COUNTER_URL = "https://compteur-sos.soschienmaroc.workers.dev";
 // Les photos doivent être ajoutées dans ./images/ et les liens TikTok pointer vers @alerte.chien.ma.
 const ACTUALITES = [
   {
+    categorie: "Protection animale",
+    titre: "17 décembre 2026 : la SPA du Maroc en appelle au Roi Mohammed VI et demande la révision de la loi n° 19.25",
+    date: "2026-12-17",
+    image: "./images/actu-spa-maroc-17-dec-2026.jpg",
+    imageAlt: "Chiens errants dans une rue au Maroc, dont un chien muni d’une boucle d’identification à l’oreille. Un camion apparaît en arrière-plan.",
+    imageCaption: "Image d’illustration — selon la SPA du Maroc, des chiens déjà identifiés (boucle à l’oreille) restent exposés aux captures.",
+    paragraphs: [
+      "Dans un communiqué diffusé le 17 décembre 2026 et signé par son président fondateur Ali Izddine, la Société protectrice des animaux du Maroc (SPA du Maroc) sollicite l’intervention du Souverain pour mettre fin aux abattages d’animaux errants et aux pressions visant leurs défenseurs.",
+      "L’association demande de confier la gestion des populations canines, aujourd’hui sous la responsabilité du ministère de l’Intérieur, à une instance nationale indépendante. Elle souhaite y réunir des spécialistes internationaux, des vétérinaires et des représentants des associations.",
+      "La SPA du Maroc affirme que des opérations d’empoisonnement et d’abattage se poursuivent malgré les engagements officiels. Elle juge insuffisante la mise en œuvre du programme TNVR, qui consiste à capturer, stériliser, vacciner puis remettre les animaux en liberté. Elle met en doute la volonté de certains élus et responsables locaux de l’appliquer.",
+      "D’après ses enquêtes de terrain, la SPA du Maroc estime que la société de développement local Casa Baïa capturerait plus de 1 000 chiens par jour dans la région de Casablanca. Elle demande que soit précisé le sort des animaux acheminés vers la décharge de Médiouna et indique que ses courriers et demandes d’accès à l’information sont restés sans réponse.",
+      "À l’approche de la Coupe du monde 2030, l’association alerte sur les effets que ces pratiques pourraient avoir sur l’attractivité et l’image du Maroc. Elle invoque la Convention relative aux droits de l’enfant et l’observation générale n° 26 du Comité des droits de l’enfant des Nations unies, consacrée aux droits de l’enfant et à l’environnement, à propos de l’exposition des mineurs à la violence envers les animaux. Elle cite aussi les engagements du Maroc en matière de protection animale mentionnés dans le rapport d’évaluation publié par la FIFA en novembre 2024.",
+      "Les six revendications prioritaires de la SPA du Maroc",
+      "1. Mettre immédiatement fin aux captures violentes et aux abattages.",
+      "2. Ouvrir une enquête nationale indépendante sur les pratiques des services communaux, des sociétés délégataires, des fourrières et des centres animaliers.",
+      "3. Appliquer effectivement le programme TNVR dans tout le pays.",
+      "4. Faire cesser les pressions, les intimidations, les expulsions et les menaces de fermeture visant les bénévoles et les refuges.",
+      "5. Suspendre toute opération de démolition menaçant le refuge Jarjeer Mules, près de Marrakech.",
+      "6. Réviser en profondeur la loi n° 19.25 en concertation avec les associations et les autres acteurs de terrain.",
+      "Source : communiqué de la SPA du Maroc du 17 décembre 2026, relayé par H24info."
+    ],
+    tiktok: ""
+  },
+  {
     categorie: "Mobilisation citoyenne",
     titre: "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc",
     image: "./images/actualite-mobilisation-trocadero-20261216.png",

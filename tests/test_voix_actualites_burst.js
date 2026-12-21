@@ -13,6 +13,7 @@ const catalogTest = process.env.SOS_VOIX_ACTU_TEST_CATALOG === "true";
 const restart = process.env.SOS_VOIX_ACTU_TEST_RESTART === "true";
 const origin = "http://127.0.0.1:8080";
 const basePath = "/v1/voix-actualites";
+const spaId = "appel-spa-maroc-17-dec-2026";
 const ids = ["mobilisation-trocadero", "verifier-appel-aide", "verifier-beneficiaire", "adoption-responsable"];
 
 function localUrl(value) {
@@ -42,7 +43,7 @@ async function post(server, article, operationId) {
 test("real local SQLite: article isolation, concurrent idempotence and paced bursts", { skip: !target || restart }, async (t) => {
   const response = await fetch(localUrl(target) + basePath, { headers: { Origin: origin }, signal: AbortSignal.timeout(15000) });
   assert.equal(response.status, 200);
-  assert.deepEqual((await response.json()).counts, Object.fromEntries(ids.map(id => [`actu:${id}`, 0])), "use a fresh local persistence directory for the initial run");
+  assert.deepEqual((await response.json()).counts, Object.fromEntries([spaId, ...ids].map(id => [`actu:${id}`, 0])), "use a fresh local persistence directory for the initial run");
 
   await t.test("A and B remain independent, including the same operation ID", async () => {
     const first = await post(target, ids[0], operation(1));

@@ -7,6 +7,7 @@ const vm = require("node:vm");
 
 const ROOT = join(__dirname, "..");
 const ARTICLES = Object.freeze([
+  { id: "appel-spa-maroc-17-dec-2026", title: "17 décembre 2026 : la SPA du Maroc en appelle au Roi Mohammed VI et demande la révision de la loi n° 19.25" },
   { id: "mobilisation-trocadero", title: "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc" },
   { id: "verifier-appel-aide", title: "Une vidéo virale ne suffit pas à vérifier un appel à l'aide" },
   { id: "verifier-beneficiaire", title: "Avant tout don, vérifiez le bénéficiaire" },

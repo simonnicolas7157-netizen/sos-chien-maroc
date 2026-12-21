@@ -2,6 +2,7 @@
 
 const BASE_PATH = "/v1/voix-actualites";
 const ARTICLE_IDS = Object.freeze([
+  "appel-spa-maroc-17-dec-2026",
   "mobilisation-trocadero",
   "verifier-appel-aide",
   "verifier-beneficiaire",
@@ -276,8 +277,8 @@ async function readArticle(env, id) {
 async function readBatch(url, env, context, ids) {
   const cache = globalThis.caches?.default;
   if (!ids) {
-    // Preserve the single public snapshot for the original four cards.
-    const cacheKey = new Request(`${url.origin}${BASE_PATH}`);
+    // Version the public snapshot when the permanent allowlist changes.
+    const cacheKey = new Request(`${url.origin}${BASE_PATH}?snapshot=20261217`);
     const cached = await readCached(cache, cacheKey);
     if (cached) return cached;
     const entries = await Promise.all(ARTICLE_IDS.map(id => readArticle(env, id)));

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { ARTICLES, Element, flush, setup } = require("./voix_actualites_harness.js");
 
-const [A, B] = ARTICLES;
+const [SPA, A, B] = ARTICLES;
 const storageKey = (id) => "SOS_VOIX_ACTU:v1:actu:" + id;
 const count = (env, id) => env.widget(id).querySelector("[data-voix-actu-count]").textContent;
 const status = (env, id) => env.widget(id).querySelector("[data-voix-actu-status]").textContent;
@@ -18,10 +18,10 @@ test("hidden news causes zero traffic; showing it performs one batch read and ne
   env.installVoix();
   const originalBodies = env.list.children.map((card) => card.querySelector(".news-card__body"));
   assert.equal(env.requests.length, 0);
-  assert.equal(env.list.querySelectorAll("[data-voix-actu]").length, 4);
+  assert.equal(env.list.querySelectorAll("[data-voix-actu]").length, 5);
   env.window.SOS_VOIX_ACTU.init();
   env.installVoix();
-  assert.equal(env.list.querySelectorAll("[data-voix-actu]").length, 4);
+  assert.equal(env.list.querySelectorAll("[data-voix-actu]").length, 5);
   assert.equal(env.requests.length, 0);
   await env.showNews();
   await env.showNews();
@@ -67,12 +67,12 @@ test("article A and B have independent counts, operation IDs, storage and locks"
   const env = setup();
   env.installVoix();
   await env.showNews();
-  assert.equal(count(env, A.id), "100 voix");
-  assert.equal(count(env, B.id), "101 voix");
+  assert.equal(count(env, A.id), "101 voix");
+  assert.equal(count(env, B.id), "102 voix");
   await env.click(env.button(A.id));
   const storedA = env.values.get(storageKey(A.id));
   assert.equal(count(env, A.id), "999 voix");
-  assert.equal(count(env, B.id), "101 voix");
+  assert.equal(count(env, B.id), "102 voix");
   assert.equal(env.values.has(storageKey(B.id)), false);
   assert.equal(env.button(A.id).disabled, true);
   assert.equal(env.button(B.id).disabled, false);
@@ -94,6 +94,29 @@ test("article A and B have independent counts, operation IDs, storage and locks"
   assert.ok(env.storageAccesses.every(({ key }) => key.startsWith("SOS_VOIX_ACTU:v1:actu:")));
 });
 
+test("voting for the SPA article leaves each of the four previous widgets independent", async () => {
+  const env = setup();
+  env.installVoix();
+  await env.showNews();
+  const historical = ARTICLES.slice(1).map(({ id }) => ({ id, widget: env.widget(id), total: count(env, id) }));
+  assert.equal(count(env, SPA.id), "100 voix");
+  assert.equal(env.list.children[0].querySelector("h3").textContent, SPA.title);
+
+  await env.click(env.button(SPA.id));
+
+  assert.equal(count(env, SPA.id), "999 voix");
+  assert.equal(env.button(SPA.id).getAttribute("aria-pressed"), "true");
+  assert.deepEqual(posts(env).map(({ url }) => new URL(url).pathname), [`/v1/voix-actualites/${SPA.id}`]);
+  assert.deepEqual([...env.values.keys()], [storageKey(SPA.id)]);
+  assert.deepEqual(env.locks, [storageKey(SPA.id)]);
+  for (const { id, widget, total } of historical) {
+    assert.equal(env.widget(id), widget);
+    assert.equal(count(env, id), total);
+    assert.equal(env.button(id).disabled, false);
+    assert.equal(env.button(id).getAttribute("aria-pressed"), "false");
+  }
+});
+
 test("pending is persisted before POST, and rapid repeat clicks issue a single operation", async () => {
   let release;
   const env = setup({ fetchImpl: (request, { values }) => {
@@ -110,7 +133,7 @@ test("pending is persisted before POST, and rapid repeat clicks issue a single o
   await env.click(env.button(A.id));
   assert.equal(posts(env).length, 1);
   assert.equal(env.button(A.id).getAttribute("aria-busy"), "true");
-  release(response({ key: "actu:" + A.id, total: 101 }));
+  release(response({ key: "actu:" + A.id, total: 102 }));
   await flush();
   assert.equal(JSON.parse(env.values.get(storageKey(A.id))).status, "confirmed");
   assert.equal(env.button(A.id).getAttribute("aria-busy"), null);
@@ -157,7 +180,7 @@ test("uncertain POST never reports success and disables further requests on this
     assert.equal(JSON.parse(env.values.get(storageKey(A.id))).status, "pending");
     assert.match(status(env, A.id), /ne peut pas être confirmée/);
     assert.equal(env.button(A.id).getAttribute("aria-pressed"), "false");
-    assert.equal(count(env, A.id), "100 voix");
+    assert.equal(count(env, A.id), "101 voix");
     assert.equal(env.button(B.id).disabled, true);
     env.window.SOS_VOIX_ACTU.init();
     await env.showNews();
@@ -201,7 +224,7 @@ test("POST timeout retains a pending operation and never counts a speculative su
   assert.equal(posts(env)[0].options.signal.aborted, true);
   assert.equal(env.values.get(storageKey(A.id)), pending);
   assert.equal(env.button(A.id).disabled, true);
-  assert.equal(count(env, A.id), "100 voix");
+  assert.equal(count(env, A.id), "101 voix");
   assert.equal(env.timers.size, 0);
 });
 
@@ -279,7 +302,7 @@ test("replacement cards are remounted once without extra reads or editorial muta
   env.list.replaceChildren(...cards);
   env.notifyCardsChanged(); env.notifyCardsChanged();
   await flush();
-  assert.equal(env.list.querySelectorAll("[data-voix-actu]").length, 4);
+  assert.equal(env.list.querySelectorAll("[data-voix-actu]").length, 5);
   assert.equal(env.requests.length, 1);
   ARTICLES.forEach(({ id, title }, index) => {
     assert.notEqual(env.widget(id), oldRoots[index]);

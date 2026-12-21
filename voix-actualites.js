@@ -6,6 +6,7 @@
   // These editorial IDs are permanent. A changed title needs an explicit match update,
   // never a new ID derived from text, a date, or the position of a card.
   const registry = Object.freeze([
+    Object.freeze({ id: "appel-spa-maroc-17-dec-2026", key: "actu:appel-spa-maroc-17-dec-2026", title: "17 décembre 2026 : la SPA du Maroc en appelle au Roi Mohammed VI et demande la révision de la loi n° 19.25" }),
     Object.freeze({ id: "mobilisation-trocadero", key: "actu:mobilisation-trocadero", title: "Appel à mobilisation du 20 décembre 2026 : unissons nos voix pour les chiens errants au Maroc" }),
     Object.freeze({ id: "verifier-appel-aide", key: "actu:verifier-appel-aide", title: "Une vidéo virale ne suffit pas à vérifier un appel à l'aide" }),
     Object.freeze({ id: "verifier-beneficiaire", key: "actu:verifier-beneficiaire", title: "Avant tout don, vérifiez le bénéficiaire" }),
