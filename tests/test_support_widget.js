@@ -182,7 +182,7 @@ test("a slow initial GET cannot overwrite a completed POST", async () => {
 test("petition markup permits only the chosen counter endpoint", () => {
   const html = readFileSync(join(__dirname, "..", "index.html"), "utf8");
   assert.doesNotMatch(html, /id="petition-form"|petition-nom|petition-email|formspree\.io/);
-  assert.match(html, /connect-src 'self' https:\/\/compteur-sos\.soschienmaroc\.workers\.dev https:\/\/sos-voix-actualites\.balistoss57\.workers\.dev;/);
+  assert.match(html, /connect-src 'self' https:\/\/compteur-sos\.soschienmaroc\.workers\.dev https:\/\/sos-voix-actualites\.balistoss57\.workers\.dev https:\/\/sos-mur-voix\.balistoss57\.workers\.dev;/);
   assert.match(html, /id="support-button"[^>]*>J'ajoute ma voix au mouvement<\/button>/);
 });
 

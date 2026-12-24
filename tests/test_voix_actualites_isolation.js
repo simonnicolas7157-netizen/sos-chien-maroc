@@ -11,6 +11,7 @@ const { ROOT, ARTICLES, flush, setup } = require("./voix_actualites_harness.js")
 const BASE = "be484017e319dd15f39968abf824808481ed0c39";
 const LEGACY = "https://compteur-sos.soschienmaroc.workers.dev";
 const ARTICLE_API = "https://sos-voix-actualites.balistoss57.workers.dev";
+const WALL_API = "https://sos-mur-voix.balistoss57.workers.dev";
 const SPA_IMAGE = "images/actu-spa-maroc-17-dec-2026.jpg";
 const normalise = (value) => String(value).replace(/\r\n/g, "\n");
 const current = (path) => normalise(readFileSync(join(ROOT, path), "utf8"));
@@ -18,11 +19,12 @@ const original = (path) => normalise(execFileSync("git", ["show", BASE + ":" + p
 const snapshot = (node) => ({ text: node.textContent, disabled: node.disabled, attributes: { ...node.attributes }, events: [...node.listeners].map(([key, handlers]) => [key, [...handlers]]) });
 
 test("all frozen paths remain unchanged against the audited Git commit", () => {
-  const frozen = ["worker.js", "wrangler.toml", "styles.css", "navigation-bootstrap.js", ".github/workflows/static.yml", "CNAME", "robots.txt", "sitemap.xml", "assets", "images", "docs", "tools/process_petition_export.py", `:(exclude,literal)${SPA_IMAGE}`];
+  const frozen = ["worker.js", "wrangler.toml", "styles.css", "navigation-bootstrap.js", ".github/workflows/static.yml", "CNAME", "sitemap.xml", "assets", "images", "docs", "tools/process_petition_export.py", `:(exclude,literal)${SPA_IMAGE}`];
   const diff = execFileSync("git", ["diff", "--exit-code", BASE, "--", ...frozen], { cwd: ROOT, encoding: "utf8" });
   assert.equal(diff, "");
   const untracked = execFileSync("git", ["ls-files", "--others", "--exclude-standard", "--", ...frozen], { cwd: ROOT, encoding: "utf8" });
   assert.equal(untracked, "");
+  assert.equal(current("robots.txt"), original("robots.txt").replace("Allow: /\n", "Allow: /\nDisallow: /admin-mur-voix\n"));
 });
 
 test("the only app.js edit is the new SPA data object before all existing news", () => {
@@ -54,8 +56,11 @@ test("index changes consist exactly of the dedicated tags, CSP origin and approv
   assert.match(html, /src="\.\/app\.js\?v=20261217-spa"/);
   assert.ok(html.indexOf('src="./app.js?') < html.indexOf('src="./voix-actualites.js?'));
   const sources = html.match(/connect-src\s+([^;]+);/)[1].split(/\s+/);
-  assert.deepEqual(sources, ["'self'", LEGACY, ARTICLE_API]);
-  const restored = html.replace(css[0], "").replace(script[0], "").replace(" " + ARTICLE_API + ";", ";")
+  assert.deepEqual(sources, ["'self'", LEGACY, ARTICLE_API, WALL_API]);
+  const wallTags = /^.*(?:href="\.\/mur-voix\.css\?v=1"|src="\.\/mur-voix\.js\?v=1").*\n/gm;
+  assert.equal((html.match(wallTags) || []).length, 2);
+  const restored = html.replace(wallTags, "").replace(" " + WALL_API + ";", ";")
+    .replace(css[0], "").replace(script[0], "").replace(" " + ARTICLE_API + ";", ";")
     .replace('./app.js?v=20261217-spa"', './app.js?v=20261216-1911"');
   assert.equal(restored, original("index.html"));
 });

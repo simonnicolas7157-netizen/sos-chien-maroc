@@ -1,0 +1,68 @@
+# Dedicated moderation module. Deploy named environments explicitly.
+name = "sos-mur-voix"
+main = "mur-voix.worker.js"
+account_id = "2545455adc31ce1f8b654d421201ecc6"
+compatibility_date = "2026-10-13"
+workers_dev = false
+preview_urls = false
+send_metrics = false
+
+# Workers Free account quota is shared. Only on-demand public reads are used.
+[vars]
+MUR_VOIX_ENABLED = "false"
+MUR_VOIX_ENV = "production"
+MUR_VOIX_DAILY_LIMIT = "2000"
+MUR_VOIX_MINUTE_LIMIT = "120"
+
+[[durable_objects.bindings]]
+name = "MUR_VOIX_STORE"
+class_name = "MurVoixStore"
+
+[exports.MurVoixStore]
+type = "durable-object"
+storage = "sqlite"
+
+[env.staging]
+name = "sos-mur-voix-staging"
+workers_dev = true
+preview_urls = false
+
+[env.staging.vars]
+MUR_VOIX_ENABLED = "true"
+MUR_VOIX_ENV = "staging"
+MUR_VOIX_DAILY_LIMIT = "2000"
+MUR_VOIX_MINUTE_LIMIT = "120"
+
+[[env.staging.durable_objects.bindings]]
+name = "MUR_VOIX_STORE"
+class_name = "MurVoixStore"
+
+[env.production]
+name = "sos-mur-voix"
+workers_dev = true
+preview_urls = false
+
+[env.production.vars]
+MUR_VOIX_ENABLED = "true"
+MUR_VOIX_ENV = "production"
+MUR_VOIX_DAILY_LIMIT = "2000"
+MUR_VOIX_MINUTE_LIMIT = "120"
+
+[[env.production.durable_objects.bindings]]
+name = "MUR_VOIX_STORE"
+class_name = "MurVoixStore"
+
+[env.local]
+name = "sos-mur-voix-local"
+workers_dev = false
+preview_urls = false
+
+[env.local.vars]
+MUR_VOIX_ENABLED = "true"
+MUR_VOIX_ENV = "local"
+MUR_VOIX_DAILY_LIMIT = "2000"
+MUR_VOIX_MINUTE_LIMIT = "120"
+
+[[env.local.durable_objects.bindings]]
+name = "MUR_VOIX_STORE"
+class_name = "MurVoixStore"

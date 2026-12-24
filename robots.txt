@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /admin-mur-voix
 Sitemap: https://sos-chien-maroc.fr/sitemap.xml
