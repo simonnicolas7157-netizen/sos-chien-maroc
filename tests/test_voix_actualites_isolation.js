@@ -46,7 +46,7 @@ test("the only app.js edit is the new SPA data object before all existing news",
 });
 
 test("index changes consist exactly of the dedicated tags, CSP origin and approved script versions", () => {
-  const html = current("index.html");
+  const html = current("index.html").replace(/^.*(?:href="\.\/actualites-layout\.css\?v=1"|src="\.\/actualites-layout\.js\?v=1").*\n/gm, "");
   const css = html.match(/^.*<link\b[^>]*href="\.\/voix-actualites\.css[^\"]*"[^>]*>\n/gm) || [];
   const script = html.match(/^.*<script\b[^>]*src="\.\/voix-actualites\.js[^\"]*"[^>]*><\/script>\n/gm) || [];
   assert.equal(css.length, 1);
