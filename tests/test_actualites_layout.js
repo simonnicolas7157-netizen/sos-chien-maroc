@@ -21,6 +21,17 @@ Element.prototype.before = function (...nodes) {
   parent.children.splice(parent.children.indexOf(this), 0, ...nodes);
   for (const node of nodes) node.parentElement = parent;
 };
+Element.prototype.insertBefore = function (node, reference) {
+  node.remove();
+  const index = reference ? this.children.indexOf(reference) : this.children.length;
+  this.children.splice(index, 0, node); node.parentElement = this;
+};
+Element.prototype.showModal = function () { this.open = true; };
+Element.prototype.close = function () {
+  this.open = false;
+  for (const listener of this.listeners.get("close") || []) listener();
+};
+Element.prototype.focus = function () { this.focused = true; };
 const source = readFileSync(join(ROOT, "actualites-layout.js"), "utf8");
 
 test("layout preserves original content, image events and vote nodes across repeated refreshes", async () => {
@@ -44,9 +55,9 @@ test("layout preserves original content, image events and vote nodes across repe
   vm.runInContext(source, env.context);
   env.window.SOS_ACTUALITES_LAYOUT.refresh();
   assert.equal(card.querySelectorAll("[data-actu-layout-hero]").length, 1);
-  const reading = card.querySelector("[data-actu-layout-reading]");
+  const reading = card.querySelector("[data-actu-layout-copy]");
   assert.ok(reading);
-  assert.deepEqual(reading.querySelectorAll(".news-card__text"), paragraphs.slice(1));
+  assert.deepEqual(reading.querySelectorAll(".news-card__text"), paragraphs);
   assert.deepEqual(paragraphs.map(node => node.textContent), text);
   assert.equal(card.querySelector("img"), image);
   assert.equal(image.listeners.get("click")[0], enlarge);
@@ -62,7 +73,7 @@ test("layout preserves original content, image events and vote nodes across repe
 test("short cards stay complete and late participation joins the same article", () => {
   const env = setup();
   vm.runInContext(source, env.context);
-  assert.equal(env.list.querySelectorAll("[data-actu-layout-reading]").length, 0);
+  assert.equal(env.list.querySelectorAll("[data-actu-layout-dialog]").length, 5);
   const body = env.list.children[1].querySelector(".news-card__body");
   const vote = new Element("section"); vote.setAttribute("data-voix-actu", "actu:" + ARTICLES[1].id); body.append(vote);
   env.window.SOS_ACTUALITES_LAYOUT.refresh();
@@ -80,11 +91,71 @@ test("only publications show participation and advice retains its content withou
   assert.equal(env.list.querySelectorAll("[data-actu-layout-guidance]").length, 1);
   for (let index = 0; index < cards.length; index++) {
     const participation = cards[index].querySelector("[data-actu-layout-participation]");
-    assert.equal(participation.hidden, index >= 2);
+    assert.equal(participation.hidden, true);
+    assert.equal(cards[index].querySelector("[data-actu-layout-participate]").hidden, index >= 2);
     assert.ok(cards[index].contains(paragraphs[index]));
     assert.equal(cards[index].querySelector("h3").textContent, ARTICLES[index].title);
   }
   assert.equal(env.requests.length, 0);
+});
+
+test("reading and participation open the right article, with keyboard tabs and focus restoration", async () => {
+  const env = setup(); env.installVoix();
+  vm.runInContext(source, env.context);
+  const card = env.list.children[0];
+  const dialog = card.querySelector("dialog");
+  const read = card.querySelector("[data-actu-layout-read]");
+  const participate = card.querySelector("[data-actu-layout-participate]");
+  const tabs = card.querySelectorAll("[data-actu-layout-tab]");
+  await env.click(read);
+  assert.equal(dialog.open, true);
+  assert.equal(card.querySelector("[data-actu-layout-copy]").hidden, false);
+  await env.click(tabs[1]);
+  assert.equal(card.querySelector("[data-actu-layout-participation]").hidden, false);
+  const key = tabs[1].listeners.get("keydown")[0];
+  key({ key: "Home", preventDefault() {} });
+  assert.equal(tabs[0].getAttribute("aria-selected"), "true");
+  assert.equal(tabs[0].tabIndex, 0);
+  assert.equal(tabs[1].tabIndex, -1);
+  await env.click(card.querySelector("[data-actu-layout-close]"));
+  assert.equal(dialog.open, false); assert.equal(read.focused, true);
+  await env.click(participate);
+  assert.equal(tabs[1].getAttribute("aria-selected"), "true");
+  env.dispatch("hashchange", {});
+  assert.equal(dialog.open, false);
+  assert.equal(env.requests.length, 0);
+});
+
+test("advice has no participation entry point, including inside its reading dialog", async () => {
+  const env = setup(); env.installVoix();
+  vm.runInContext(source, env.context);
+  for (const card of env.list.children.filter(node => node.hasAttribute("data-actu-layout-guidance-card"))) {
+    await env.click(card.querySelector("[data-actu-layout-read]"));
+    assert.equal(card.querySelector("[data-actu-layout-participate]").hidden, true);
+    assert.equal(card.querySelectorAll("[data-actu-layout-tab]")[1].hidden, true);
+    assert.equal(card.querySelector("[data-actu-layout-participation]").hidden, true);
+    assert.equal(card.querySelector("[data-actu-layout-read]").textContent, "Lire le conseil");
+    card.querySelector("dialog").close();
+  }
+});
+
+test("future publications are grouped before advice, with original vote identity and no duplicate layout", async () => {
+  const env = setup(); env.installVoix();
+  vm.runInContext(source, env.context);
+  const card = new Element("article"); card.className = "news-card";
+  const body = new Element("div"); body.className = "news-card__body";
+  const heading = new Element("h3"); heading.textContent = "Publication future";
+  const paragraph = new Element("p"); paragraph.className = "news-card__text"; paragraph.textContent = "Texte futur.";
+  const wall = new Element("section"); wall.setAttribute("data-mur-voix", "actu:future");
+  body.append(heading, paragraph, wall); card.append(body); env.list.append(card);
+  env.window.SOS_ACTUALITES_LAYOUT.refresh();
+  const vote = new Element("section"); vote.setAttribute("data-voix-actu", "actu:future"); body.append(vote);
+  for (let i = 0; i < 5; i++) env.window.SOS_ACTUALITES_LAYOUT.refresh();
+  assert.equal(env.list.children[2], card);
+  assert.deepEqual(card.querySelector("[data-actu-layout-participation]").children, [vote, wall]);
+  assert.equal(card.querySelectorAll("dialog").length, 1);
+  assert.equal(env.list.querySelectorAll("[data-actu-layout-guidance]").length, 1);
+  assert.equal(card.querySelector("[data-actu-layout-participate]").hidden, false);
 });
 
 test("presentation changes preserve every existing production source and remain scoped to Actualités", () => {
@@ -93,7 +164,7 @@ test("presentation changes preserve every existing production source and remain 
   assert.equal(execFileSync("git", ["diff", "--exit-code", base, "--", ...frozen], { cwd: ROOT, encoding: "utf8" }), "");
   const normalise = value => value.replace(/\r\n/g, "\n");
   const html = normalise(readFileSync(join(ROOT, "index.html"), "utf8"));
-  const tags = /^.*(?:href="\.\/actualites-layout\.css\?v=1"|src="\.\/actualites-layout\.js\?v=1").*\n/gm;
+  const tags = /^.*(?:href="\.\/actualites-layout\.css\?v=2"|src="\.\/actualites-layout\.js\?v=2").*\n/gm;
   assert.equal((html.match(tags) || []).length, 2);
   const before = normalise(execFileSync("git", ["show", base + ":index.html"], { cwd: ROOT, encoding: "utf8" }));
   assert.equal(html.replace(tags, ""), before);

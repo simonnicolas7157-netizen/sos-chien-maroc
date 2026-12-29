@@ -17,7 +17,7 @@ test("the wall preserves every existing production module, article and image", (
 });
 
 test("public integration adds only two dedicated tags, a CSP origin and the admin robots rule", () => {
-  const html = read("index.html").replace(/^.*(?:href="\.\/actualites-layout\.css\?v=1"|src="\.\/actualites-layout\.js\?v=1").*\n/gm, "");
+  const html = read("index.html").replace(/^.*(?:href="\.\/actualites-layout\.css\?v=2"|src="\.\/actualites-layout\.js\?v=2").*\n/gm, "");
   const tags = /^.*(?:href="\.\/mur-voix\.css\?v=1"|src="\.\/mur-voix\.js\?v=1").*\n/gm;
   assert.equal((html.match(tags) || []).length, 2);
   assert.equal(html.replace(tags, "").replace(" https://sos-mur-voix.balistoss57.workers.dev;", ";"), original("index.html"));
